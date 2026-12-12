@@ -22,6 +22,9 @@
   <!-- Mammoth.js 用於前端解析 Word (.docx) 檔案文字 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
 
+  <!-- PDF.js 用於前端直接解析 PDF 文字（在 GitHub 外部網域無需 API Key 也能自動擷取公文內容） -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
   <script>
     tailwind.config = {
       theme: {
@@ -1277,6 +1280,16 @@
           <textarea id="adminAiExtraTextInput" rows="3" placeholder="也可直接把學校群組轉傳的處室通知文字貼在這裡讓 AI 自動整理..."
             class="w-full px-3.5 py-2.5 text-sm sm:text-base rounded-2xl border border-vocus-border focus:outline-none focus:border-vocus-coral"></textarea>
         </div>
+
+        <details class="rounded-2xl bg-vocus-bg/80 border border-vocus-border px-3.5 py-2.5 text-xs sm:text-sm">
+          <summary class="font-semibold text-vocus-sub cursor-pointer select-none">🔑 選填：設定個人 Gemini API Key（未填時仍可自動解析 PDF / Word / 文字）</summary>
+          <div class="mt-2 space-y-1.5">
+            <input id="adminGeminiApiKeyInput" type="password" placeholder="貼上 AIzaSy... 開頭的金鑰（留白則使用內建智慧解析引擎）"
+              onchange="saveGeminiApiKeyPreference(this.value)"
+              class="w-full px-3 py-1.5 text-xs sm:text-sm bg-white rounded-xl border border-vocus-border focus:outline-none focus:border-vocus-coral" />
+            <p class="text-[11px] text-vocus-sub">若要讓系統直接看懂「純照片掃描檔」，可至 Google AI Studio 免費申請一組金鑰貼在此處。</p>
+          </div>
+        </details>
       </div>
 
       <div id="adminAiAnalyzingBox" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-3.5 flex items-center gap-3 text-sm text-amber-900">
@@ -4645,661 +4658,30 @@
             </div>
           `;
         } else if (task.sourceFileName) {
-          const hasViewableSource = Boolean(task.sourceFileDataUrl || task.sourceRawText);
-          evidenceHtml = `
-            <div class="mt-4 pt-3 border-t border-vocus-border/70">
-              <button type="button" onclick="openAdminSourceDocViewer('${escapeAttr(task.id)}')"
-                class="group inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-vocus-bg hover:bg-orange-50/90 border border-vocus-border hover:border-vocus-coral/60 text-xs sm:text-sm text-vocus-ink transition cursor-pointer shadow-2xs">
-                <span class="text-base">📄</span>
-                <span>原始匯入文件佐證：<strong class="underline decoration-vocus-coral/60 group-hover:text-vocus-coral">${escapeHtml(task.sourceFileName)}</strong></span>
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${hasViewableSource ? 'bg-vocus-coral text-white' : 'bg-stone-200 text-stone-700'}">
-                  ${hasViewableSource ? '🔍 點擊檢視原檔' : '查看資訊'}
-                </span>
-              </button>
-            </div>
-          `;
-        }
-
-        return `
-          <article id="admin_article_${escapeAttr(task.id)}"
-            class="rounded-3xl border p-5 sm:p-6 shadow-vocus transition hover:shadow-md ${
-              task.completed
-                ? 'bg-emerald-50/45 border-emerald-200/80 opacity-85'
-                : (isOverdue ? 'bg-rose-50/45 border-rose-200' : 'bg-white border-vocus-border')
-            }">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div class="flex items-center gap-2 flex-wrap">
-                <button type="button" onclick="toggleAdminTaskDone('${escapeAttr(task.id)}')"
-                  class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold transition cursor-pointer ${
-                    task.completed
-                      ? 'bg-vocus-sage text-white'
-                      : 'bg-vocus-soft hover:bg-emerald-100 text-vocus-ink border border-vocus-border'
-                  }">
-                  <span>${task.completed ? '✅ 已完成' : '⬜ 標記完成'}</span>
-                </button>
-                <span class="px-3.5 py-1 rounded-full text-xs sm:text-sm font-bold ${badgeCls}">
-                  ${escapeHtml(task.dept)}
-                </span>
-                <span class="px-3 py-1 rounded-full text-xs sm:text-sm font-semibold ${
-                  isOverdue ? 'bg-rose-100 text-rose-700' : (isFutureScheduled ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-orange-50 text-vocus-coral border border-orange-200/70')
-                }">
-                  ${isFutureScheduled ? '⏰ 預約排程 · ' : '📅 '}${escapeHtml(task.dateStr || '未定日期')} ${isOverdue ? '（已逾期）' : ''}
-                </span>
+          const isOversizedTextOnly = Boolean(task.isOversizedTextOnly);
+          if (isOversizedTextOnly) {
+            evidenceHtml = `
+              <div class="mt-4 pt-3 border-t border-vocus-border/70">
+                <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-vocus-soft/75 border border-vocus-border/80 text-xs sm:text-sm text-vocus-sub">
+                  <span>📁</span>
+                  <span>資料來源：<strong class="text-vocus-ink">${escapeHtml(task.sourceFileName)}</strong>（檔案超過 750KB，僅保留文字紀錄）</span>
+                </div>
               </div>
-
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <button type="button" onclick="openAdminArticleEditorModal('${escapeAttr(task.id)}')"
-                  class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-white hover:bg-orange-50 text-vocus-coral border border-vocus-border transition cursor-pointer">
-                  <i data-lucide="pencil" class="w-4 h-4"></i>
-                  <span>編輯補充</span>
-                </button>
-                <button type="button" onclick="deleteAdminTaskItem('${escapeAttr(task.id)}')"
-                  class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-white hover:bg-rose-50 text-rose-600 border border-vocus-border transition cursor-pointer">
-                  <i data-lucide="trash-2" class="w-4 h-4"></i>
-                  <span>移除</span>
+            `;
+          } else {
+            const hasViewableSource = Boolean(task.sourceFileDataUrl || task.sourceRawText);
+            evidenceHtml = `
+              <div class="mt-4 pt-3 border-t border-vocus-border/70">
+                <button type="button" onclick="openAdminSourceDocViewer('${escapeAttr(task.id)}')"
+                  class="group inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-vocus-bg hover:bg-orange-50/90 border border-vocus-border hover:border-vocus-coral/60 text-xs sm:text-sm text-vocus-ink transition cursor-pointer shadow-2xs">
+                  <span class="text-base">📄</span>
+                  <span>原始匯入文件佐證：<strong class="underline decoration-vocus-coral/60 group-hover:text-vocus-coral">${escapeHtml(task.sourceFileName)}</strong></span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${hasViewableSource ? 'bg-vocus-coral text-white' : 'bg-stone-200 text-stone-700'}">
+                    ${hasViewableSource ? '🔍 點擊檢視原檔' : '查看資訊'}
+                  </span>
                 </button>
               </div>
-            </div>
-
-            <h4 class="font-cute text-xl sm:text-[24px] font-bold leading-snug ${
-              task.completed ? 'line-through text-vocus-sub' : 'text-vocus-ink'
-            }">
-              【${escapeHtml(task.dept)}】${escapeHtml(task.title)}
-            </h4>
-
-            ${task.summary ? `
-              <div class="mt-3 text-base sm:text-[18px] text-vocus-ink/90 whitespace-pre-line leading-[1.85]">
-                ${linkifyText(task.summary)}
-              </div>
-            ` : ''}
-
-            ${evidenceHtml}
-          </article>
-        `;
-      }).join('');
-
-      lucide.createIcons();
-    }
-
-    async function saveAdminTaskToCloud(taskObj) {
-      const exists = APP_STATE.adminTasks.some(t => t.id === taskObj.id);
-      if (exists) {
-        APP_STATE.adminTasks = APP_STATE.adminTasks.map(t => t.id === taskObj.id ? taskObj : t);
-      } else {
-        APP_STATE.adminTasks = [taskObj, ...APP_STATE.adminTasks];
-      }
-      saveToLocalBackup();
-
-      if (APP_STATE.cloudReady && APP_STATE.db) {
-        try {
-          const ref = doc(APP_STATE.db, 'artifacts', APP_STATE.appId, 'public', 'data', 'adminTasks', taskObj.id);
-          await setDoc(ref, taskObj);
-        } catch (err) {
-          console.error('同步行政文章至雲端失敗:', err);
-        }
-      }
-    }
-
-    window.submitQuickAdminTask = async function (e) {
-      e.preventDefault();
-      const titleInput = document.getElementById('quickAdminTitleInput');
-      const deptSelect = document.getElementById('quickAdminDeptSelect');
-      const dateInput = document.getElementById('quickAdminDateInput');
-      const title = titleInput.value.trim();
-      if (!title) return;
-
-      const taskObj = {
-        id: 'admtask_' + Date.now(),
-        dept: deptSelect.value || '全校',
-        title,
-        summary: '',
-        dateStr: dateInput.value || toLocalDateStr(new Date()),
-        completed: false,
-        evidenceImages: [],
-        evidenceImageUrl: '',
-        sourceFileName: '',
-        createdAt: new Date().toISOString()
-      };
-
-      titleInput.value = '';
-      await saveAdminTaskToCloud(taskObj);
-      renderAdminWorkspace();
-      showToast('已加入行政工作並排入左側月曆紅點！', '⚡');
-    };
-
-    window.toggleAdminTaskDone = async function (taskId) {
-      const target = APP_STATE.adminTasks.find(t => t.id === taskId);
-      if (!target) return;
-      const updated = {
-        ...target,
-        completed: !target.completed,
-        updatedAt: new Date().toISOString()
-      };
-      await saveAdminTaskToCloud(updated);
-      renderAdminWorkspace();
-      showToast(updated.completed ? '太棒了！已標記為完成 🎉' : '已恢復為未完成待辦', '✅');
-    };
-
-    window.deleteAdminTaskItem = async function (taskId) {
-      APP_STATE.adminTasks = APP_STATE.adminTasks.filter(t => t.id !== taskId);
-      saveToLocalBackup();
-      renderAdminWorkspace();
-
-      if (APP_STATE.cloudReady && APP_STATE.db) {
-        try {
-          await deleteDoc(doc(APP_STATE.db, 'artifacts', APP_STATE.appId, 'public', 'data', 'adminTasks', taskId));
-        } catch (err) {
-          console.error('雲端刪除行政文章失敗:', err);
-        }
-      }
-      showToast('已移除該筆行政工作', '🗑️');
-    };
-
-    window.openAdminEvidenceLightbox = function (taskId, startIndex = 0) {
-      const task = APP_STATE.adminTasks.find(t => t.id === taskId);
-      if (!task) return;
-      const taskPhotos = Array.isArray(task.evidenceImages) && task.evidenceImages.length > 0
-        ? task.evidenceImages
-        : (task.evidenceImageUrl ? [{ dataUrl: task.evidenceImageUrl, caption: task.sourceFileName || '原始佐證照片' }] : []);
-      if (taskPhotos.length === 0) return;
-      openLightbox(
-        taskPhotos.map((ph, i) => ({
-          dataUrl: ph.dataUrl,
-          caption: `【${task.dept}】${task.title}（${ph.caption || `第 ${i + 1} 頁`}）`
-        })),
-        startIndex,
-        `【${task.dept}】${task.title}`
-      );
-    };
-
-    window.openAdminSourceDocViewer = function (taskId) {
-      const task = APP_STATE.adminTasks.find(t => t.id === taskId);
-      if (!task) return;
-
-      APP_STATE.currentViewingDocTask = task;
-      if (APP_STATE.currentViewingDocBlobUrl) {
-        URL.revokeObjectURL(APP_STATE.currentViewingDocBlobUrl);
-        APP_STATE.currentViewingDocBlobUrl = null;
-      }
-
-      const titleEl = document.getElementById('adminDocViewerTitle');
-      const bodyEl = document.getElementById('adminDocViewerBody');
-      const dlBtn = document.getElementById('adminDocDownloadBtn');
-      titleEl.textContent = task.sourceFileName || `【${task.dept}】${task.title} - 原始文件`;
-
-      const hasDataUrl = Boolean(task.sourceFileDataUrl);
-      dlBtn.classList.toggle('hidden', !hasDataUrl);
-      dlBtn.classList.toggle('inline-flex', hasDataUrl);
-
-      const isPdf = (task.sourceFileMime || '').includes('pdf') || (task.sourceFileName || '').toLowerCase().endsWith('.pdf');
-
-      if (hasDataUrl && isPdf) {
-        try {
-          const parts = task.sourceFileDataUrl.split(',');
-          const binStr = atob(parts[1]);
-          const bytes = new Uint8Array(binStr.length);
-          for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
-          const blob = new Blob([bytes], { type: 'application/pdf' });
-          const blobUrl = URL.createObjectURL(blob);
-          APP_STATE.currentViewingDocBlobUrl = blobUrl;
-
-          bodyEl.innerHTML = `<iframe src="${blobUrl}" class="w-full h-full rounded-2xl border border-vocus-border bg-white shadow-sm" title="PDF 原始文件預覽"></iframe>`;
-        } catch (e) {
-          bodyEl.innerHTML = `<div class="bg-white rounded-2xl border border-vocus-border p-6 text-center space-y-3"><p class="text-base text-vocus-ink">此 PDF 檔案已保存，請點擊右上角「下載原檔」開啟檢視。</p></div>`;
-        }
-      } else if (task.sourceRawText) {
-        bodyEl.innerHTML = `
-          <div class="max-w-3xl mx-auto bg-white rounded-3xl border border-vocus-border p-6 sm:p-8 shadow-sm space-y-4">
-            <div class="flex items-center justify-between border-b border-vocus-border pb-3">
-              <span class="text-sm font-bold text-vocus-coral">📑 原始匯入文件完整內容</span>
-              <span class="text-xs text-vocus-sub">${escapeHtml(task.sourceFileName || '')}</span>
-            </div>
-            <div class="text-base sm:text-[17px] text-vocus-ink whitespace-pre-line leading-[1.85]">${escapeHtml(task.sourceRawText)}</div>
-          </div>
-        `;
-      } else {
-        bodyEl.innerHTML = `
-          <div class="max-w-lg mx-auto my-12 bg-white rounded-3xl border border-vocus-border p-8 text-center space-y-3 shadow-sm">
-            <div class="text-4xl">📂</div>
-            <h4 class="font-cute text-lg font-bold text-vocus-ink">原始文件資訊</h4>
-            <p class="text-sm sm:text-base text-vocus-sub leading-relaxed">檔案名稱：<strong>${escapeHtml(task.sourceFileName || '')}</strong></p>
-          </div>
-        `;
-      }
-
-      document.getElementById('adminDocViewerModal').classList.remove('hidden');
-      lucide.createIcons();
-    };
-
-    window.closeAdminDocViewerModal = function () {
-      document.getElementById('adminDocViewerModal').classList.add('hidden');
-      if (APP_STATE.currentViewingDocBlobUrl) {
-        URL.revokeObjectURL(APP_STATE.currentViewingDocBlobUrl);
-        APP_STATE.currentViewingDocBlobUrl = null;
-      }
-    };
-
-    window.downloadCurrentAdminDocFile = function () {
-      const task = APP_STATE.currentViewingDocTask;
-      if (!task || !task.sourceFileDataUrl) return;
-      const link = document.createElement('a');
-      link.href = task.sourceFileDataUrl;
-      link.download = task.sourceFileName || `${task.title || '行政公文'}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      showToast('已開始下載原始文件！', '📥');
-    };
-
-    window.handleAdminSearchInput = function (val) {
-      APP_STATE.adminSearchKeyword = val;
-      const clearBtn = document.getElementById('clearAdminSearchBtn');
-      if (clearBtn) clearBtn.classList.toggle('hidden', !val);
-      renderAdminTasksStream();
-    };
-
-    window.clearAdminSearchInput = function () {
-      const inp = document.getElementById('adminSearchKeywordInput');
-      if (inp) inp.value = '';
-      APP_STATE.adminSearchKeyword = '';
-      const clearBtn = document.getElementById('clearAdminSearchBtn');
-      if (clearBtn) clearBtn.classList.add('hidden');
-      renderAdminTasksStream();
-    };
-
-    window.clearAdminVisualSearch = function () {
-      APP_STATE.adminVisualMatchedIds = null;
-      const banner = document.getElementById('adminVisualSearchBanner');
-      if (banner) banner.classList.add('hidden');
-      const fileInp = document.getElementById('adminVisualSearchInput');
-      if (fileInp) fileInp.value = '';
-      renderAdminTasksStream();
-    };
-
-    window.handleAdminVisualSearch = async function (event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-
-      if (APP_STATE.adminTasks.length === 0) {
-        showToast('目前行政資料庫還是空的，請先上傳或新增行政文章喔！', 'ℹ️');
-        event.target.value = '';
-        return;
-      }
-
-      const banner = document.getElementById('adminVisualSearchBanner');
-      const iconEl = document.getElementById('adminVisualSearchIcon');
-      const statusEl = document.getElementById('adminVisualSearchStatusText');
-      banner.classList.remove('hidden');
-      iconEl.textContent = '⏳';
-      statusEl.textContent = `正在透過 AI 以圖搜圖比對「${file.name}」與資料庫所有公文...`;
-
-      try {
-        const compressedQueryUrl = await compressImageToDataUrl(file, 900, 0.78);
-        const queryB64 = compressedQueryUrl.split(',')[1];
-
-        const catalogText = APP_STATE.adminTasks.map(t =>
-          `- ID: "${t.id}" | 處室: ${t.dept} | 日期: ${t.dateStr} | 標題: ${t.title} | 摘要: ${(t.summary || '').slice(0, 120)} | 檔名: ${t.sourceFileName || ''}`
-        ).join('\n');
-
-        const payload = {
-          contents: [{
-            role: 'user',
-            parts: [
-              {
-                text: `請辨識這張圖片中的文字、活動名稱、日期、公文標題或承辦處室，並從下方資料庫清單中找出最相關的行政文章 ID（可回傳 1～3 筆最相關的 ID，依相關度由高到低排列）。\n\n資料庫行政文章清單：\n${catalogText}`
-              },
-              {
-                inlineData: { mimeType: 'image/jpeg', data: queryB64 }
-              }
-            ]
-          }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: 'OBJECT',
-              properties: {
-                matchedIds: { type: 'ARRAY', items: { type: 'STRING' } },
-                recognizedTopic: { type: 'STRING' }
-              },
-              required: ['matchedIds', 'recognizedTopic']
-            }
-          }
-        };
-
-        const apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=';
-        const response = await fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-
-        if (!response.ok) throw new Error('以圖搜圖服務暫時忙碌');
-        const result = await response.json();
-        const parsed = JSON.parse(result?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
-        const validIds = (parsed.matchedIds || []).filter(id => APP_STATE.adminTasks.some(t => t.id === id));
-
-        if (validIds.length > 0) {
-          APP_STATE.adminSelectedDept = 'ALL';
-          APP_STATE.adminSelectedDateStr = '';
-          APP_STATE.adminStatusFilter = 'ALL';
-          APP_STATE.adminVisualMatchedIds = validIds;
-          iconEl.textContent = '🎯';
-          statusEl.textContent = `以圖搜圖成功！辨識主題：「${parsed.recognizedTopic || '相關公文'}」，已為您一鍵篩選出 ${validIds.length} 筆最相符資料`;
-          renderAdminWorkspace();
-          showToast(`已一鍵定位到相關行政資料！`, '🎯');
-        } else {
-          APP_STATE.adminVisualMatchedIds = [];
-          iconEl.textContent = '🔍';
-          statusEl.textContent = `圖片主題為「${parsed.recognizedTopic || '未知文件'}」，資料庫目前尚無完全吻合的行政文章`;
-          renderAdminTasksStream();
-        }
-      } catch (err) {
-        console.error('以圖搜圖失敗:', err);
-        iconEl.textContent = '⚠️';
-        statusEl.textContent = '以圖搜圖辨識時發生錯誤，請稍後再試或改用關鍵字搜尋';
-      } finally {
-        event.target.value = '';
-      }
-    };
-
-    window.copyAdminChecklistSummary = function () {
-      const pending = APP_STATE.adminTasks.filter(t => !t.completed);
-      if (pending.length === 0) {
-        showToast('目前沒有未完成的行政待辦事項喔！', '✨');
-        return;
-      }
-      const lines = pending
-        .sort((a, b) => (a.dateStr || '').localeCompare(b.dateStr || ''))
-        .map(t => `⬜ [${t.dateStr || '未定'}] 【${t.dept}】${t.title}`);
-      const text = `🏫 學校行政待辦清單（共 ${pending.length} 項）\n\n${lines.join('\n')}`;
-
-      const temp = document.createElement('textarea');
-      temp.value = text;
-      document.body.appendChild(temp);
-      temp.select();
-      try {
-        document.execCommand('copy');
-        showToast('已複製行政待辦勾選清單！', '📋');
-      } catch (e) {
-        showToast('複製失敗，請手動選取', '⚠️');
-      }
-      document.body.removeChild(temp);
-    };
-
-    window.printAdminTasksList = function () {
-      const list = [...APP_STATE.adminTasks].sort((a, b) => (a.dateStr || '9999').localeCompare(b.dateStr || '9999'));
-      if (list.length === 0) {
-        showToast('目前沒有可列印的行政文章喔！', 'ℹ️');
-        return;
-      }
-      const win = window.open('', '_blank', 'width=850,height=950');
-      if (!win) {
-        showToast('請允許彈出視窗以開啟列印預覽', '⚠️');
-        return;
-      }
-      const rowsHtml = list.map(t => `
-        <div style="border-bottom:1px solid #e5e2dc; padding:12px 0; page-break-inside:avoid;">
-          <div style="font-size:16px; font-weight:bold;">
-            ${t.completed ? '☑' : '☐'} [${escapeHtml(t.dateStr || '未定日期')}] 【${escapeHtml(t.dept)}】${escapeHtml(t.title)}
-          </div>
-          ${t.summary ? `<div style="font-size:14px; color:#444; margin-top:4px; white-space:pre-line;">${escapeHtml(t.summary)}</div>` : ''}
-        </div>
-      `).join('');
-
-      win.document.write(`
-        <!DOCTYPE html>
-        <html lang="zh-Hant">
-        <head>
-          <meta charset="UTF-8" />
-          <title>學校行政工作待辦清單</title>
-          <style>
-            body { font-family: "Noto Sans TC", sans-serif; color: #222; padding: 32px; max-width: 760px; margin: 0 auto; line-height: 1.7; }
-            h1 { font-size: 22px; border-bottom: 2px solid #222; padding-bottom: 10px; margin-bottom: 16px; }
-          </style>
-        </head>
-        <body>
-          <h1>🏫 學校行政交辦事項清單（列印日：${toLocalDateStr(new Date())}）</h1>
-          ${rowsHtml}
-          <script>window.onload = function(){ window.print(); };<\/script>
-        </body>
-        </html>
-      `);
-      win.document.close();
-    };
-
-    // ==================== 14-2. 學校行政文章新增 / 編輯補充 ====================
-    function renderAdminArtDraftPhotosGrid() {
-      const grid = document.getElementById('adminArtPhotosGrid');
-      if (!grid) return;
-
-      if (APP_STATE.draftAdminPhotos.length === 0) {
-        grid.innerHTML = `
-          <div class="col-span-full rounded-xl border border-dashed border-vocus-border bg-white/70 p-3 text-center text-xs sm:text-sm text-vocus-sub">
-            尚未加入佐證照片（若實施計畫或公文有多頁，可一次選取多張上傳）
-          </div>
-        `;
-        return;
-      }
-
-      grid.innerHTML = APP_STATE.draftAdminPhotos.map((ph, idx) => `
-        <div class="rounded-xl border border-vocus-border bg-white p-2 space-y-1.5">
-          <div class="relative h-28 rounded-lg overflow-hidden bg-vocus-bg">
-            <img src="${ph.dataUrl}" alt="佐證第 ${idx + 1} 張" class="w-full h-full object-cover" />
-            <span class="absolute top-1 left-1 px-2 py-0.5 rounded-full bg-black/60 text-white text-[11px] font-bold">#${idx + 1}</span>
-            <button type="button" onclick="removeAdminArtDraftPhotoAt(${idx})" title="移除這張照片"
-              class="absolute top-1 right-1 px-2 py-0.5 rounded-full bg-rose-600/90 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">
-              ✕
-            </button>
-          </div>
-          <input type="text" value="${escapeAttr(ph.caption || '')}"
-            oninput="updateAdminArtDraftPhotoCaption(${idx}, this.value)"
-            placeholder="照片說明（如 第1頁）"
-            class="w-full px-2 py-1 text-xs rounded-lg border border-vocus-border focus:outline-none focus:border-vocus-coral" />
-        </div>
-      `).join('');
-    }
-
-    window.removeAdminArtDraftPhotoAt = function (idx) {
-      APP_STATE.draftAdminPhotos.splice(idx, 1);
-      renderAdminArtDraftPhotosGrid();
-    };
-
-    window.updateAdminArtDraftPhotoCaption = function (idx, val) {
-      if (APP_STATE.draftAdminPhotos[idx]) {
-        APP_STATE.draftAdminPhotos[idx].caption = val;
-      }
-    };
-
-    window.openAdminArticleEditorModal = function (taskId = null, presetDateStr = '') {
-      APP_STATE.editingAdminTaskId = taskId;
-      document.getElementById('adminArtPhotoInput').value = '';
-      const recurringBar = document.getElementById('adminRecurringCopyBar');
-      const dateInput = document.getElementById('adminArtDateInput');
-
-      const now = new Date();
-      const maxTwoWeeks = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 14);
-      dateInput.max = toLocalDateStr(maxTwoWeeks);
-
-      if (taskId) {
-        const task = APP_STATE.adminTasks.find(t => t.id === taskId);
-        if (!task) return;
-        document.getElementById('adminArticleModalHeading').textContent = '編輯 / 補充學校行政文章';
-        document.getElementById('adminArtDeptSelect').value = task.dept || '全校';
-        dateInput.value = task.dateStr || toLocalDateStr(now);
-        document.getElementById('adminArtTitleInput').value = task.title || '';
-        document.getElementById('adminArtSummaryInput').value = task.summary || '';
-        document.getElementById('adminArtCompletedCheck').checked = Boolean(task.completed);
-
-        const existingPhotos = Array.isArray(task.evidenceImages) && task.evidenceImages.length > 0
-          ? task.evidenceImages.map(p => ({ ...p }))
-          : (task.evidenceImageUrl ? [{ dataUrl: task.evidenceImageUrl, caption: task.sourceFileName || '' }] : []);
-        APP_STATE.draftAdminPhotos = existingPhotos;
-        APP_STATE.draftAdminFileName = task.sourceFileName || '';
-
-        if (recurringBar) {
-          recurringBar.classList.remove('hidden');
-          recurringBar.classList.add('flex');
-        }
-      } else {
-        document.getElementById('adminArticleModalHeading').textContent = presetDateStr ? '新增兩週內預約工作排程' : '新增學校行政文章';
-        document.getElementById('adminArtDeptSelect').value = APP_STATE.adminSelectedDept !== 'ALL' ? APP_STATE.adminSelectedDept : '全校';
-        dateInput.value = presetDateStr || APP_STATE.adminSelectedDateStr || toLocalDateStr(now);
-        document.getElementById('adminArtTitleInput').value = '';
-        document.getElementById('adminArtSummaryInput').value = '';
-        document.getElementById('adminArtCompletedCheck').checked = false;
-        APP_STATE.draftAdminPhotos = [];
-        APP_STATE.draftAdminFileName = '';
-
-        if (recurringBar) {
-          recurringBar.classList.add('hidden');
-          recurringBar.classList.remove('flex');
-        }
-      }
-
-      renderAdminArtDraftPhotosGrid();
-      document.getElementById('adminArticleEditorModal').classList.remove('hidden');
-    };
-
-    window.closeAdminArticleEditorModal = function () {
-      document.getElementById('adminArticleEditorModal').classList.add('hidden');
-    };
-
-    window.handleAdminArtPhotoSelected = async function (e) {
-      const files = Array.from(e.target.files || []);
-      if (files.length === 0) return;
-      showToast(`正在處理 ${files.length} 張公文佐證照片...`, '🖼️');
-      for (const file of files) {
-        try {
-          const compressed = await compressImageToDataUrl(file, 1200, 0.8);
-          APP_STATE.draftAdminPhotos.push({
-            dataUrl: compressed,
-            caption: file.name.replace(/\.[^/.]+$/, '')
-          });
-          if (!APP_STATE.draftAdminFileName) APP_STATE.draftAdminFileName = file.name;
-        } catch (err) {
-          console.warn('照片讀取失敗:', err);
-        }
-      }
-      e.target.value = '';
-      renderAdminArtDraftPhotosGrid();
-    };
-
-    window.duplicateAdminTaskRecurring = async function (daysOffset) {
-      const baseDateStr = document.getElementById('adminArtDateInput').value || toLocalDateStr(new Date());
-      const baseDate = new Date(baseDateStr + 'T00:00:00');
-      if (daysOffset === 30) {
-        baseDate.setMonth(baseDate.getMonth() + 1);
-      } else {
-        baseDate.setDate(baseDate.getDate() + daysOffset);
-      }
-      const nextDateStr = toLocalDateStr(baseDate);
-
-      const newTask = {
-        id: 'admtask_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-        dept: document.getElementById('adminArtDeptSelect').value,
-        dateStr: nextDateStr,
-        title: document.getElementById('adminArtTitleInput').value.trim(),
-        summary: document.getElementById('adminArtSummaryInput').value.trim(),
-        completed: false,
-        evidenceImages: APP_STATE.draftAdminPhotos.map(p => ({ ...p })),
-        evidenceImageUrl: APP_STATE.draftAdminPhotos[0]?.dataUrl || '',
-        sourceFileName: APP_STATE.draftAdminFileName || '',
-        createdAt: new Date().toISOString()
-      };
-
-      await saveAdminTaskToCloud(newTask);
-      renderAdminWorkspace();
-      showToast(`已成功複製一份排入 ${nextDateStr} 月曆紅點！`, '🔁');
-    };
-
-    window.saveAdminArticleFromModal = async function (e) {
-      e.preventDefault();
-      const btn = document.getElementById('saveAdminArtSubmitBtn');
-      btn.disabled = true;
-
-      try {
-        const now = new Date();
-        const maxDateStr = toLocalDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 14));
-        const chosenDate = document.getElementById('adminArtDateInput').value;
-        if (chosenDate > maxDateStr) {
-          showToast('行政工作預約排程最多支援未來 14 天（兩週內）喔！', '⚠️');
-          btn.disabled = false;
-          return;
-        }
-
-        const isEdit = Boolean(APP_STATE.editingAdminTaskId);
-        const existing = isEdit ? APP_STATE.adminTasks.find(t => t.id === APP_STATE.editingAdminTaskId) : null;
-        const photosCopy = APP_STATE.draftAdminPhotos.map(p => ({ ...p }));
-
-        const taskObj = {
-          id: isEdit ? existing.id : ('admtask_' + Date.now()),
-          dept: document.getElementById('adminArtDeptSelect').value,
-          dateStr: chosenDate,
-          title: document.getElementById('adminArtTitleInput').value.trim(),
-          summary: document.getElementById('adminArtSummaryInput').value.trim(),
-          completed: document.getElementById('adminArtCompletedCheck').checked,
-          evidenceImages: photosCopy,
-          evidenceImageUrl: photosCopy[0]?.dataUrl || '',
-          sourceFileName: APP_STATE.draftAdminFileName || (existing ? existing.sourceFileName : ''),
-          createdAt: existing ? existing.createdAt : new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        };
-
-        await saveAdminTaskToCloud(taskObj);
-        closeAdminArticleEditorModal();
-        renderAdminWorkspace();
-        showToast(isEdit ? '已儲存行政文章修改！' : '已新增行政工作並同步至月曆紅點！', '💾');
-      } catch (err) {
-        console.error('儲存行政文章失敗:', err);
-        showToast('儲存時發生錯誤，請稍後再試', '⚠️');
-      } finally {
-        btn.disabled = false;
-      }
-    };
-
-    window.openDeleteAllAdminTasksModal = function () {
-      const count = APP_STATE.adminTasks.length;
-      if (count === 0) {
-        showToast('目前已經沒有任何行政文章需要清空囉！', 'ℹ️');
-        return;
-      }
-      document.getElementById('deleteAllAdminCountBadge').textContent = String(count);
-      document.getElementById('deleteAllAdminPasswordInput').value = '';
-      document.getElementById('deleteAllAdminTasksModal').classList.remove('hidden');
-      setTimeout(() => document.getElementById('deleteAllAdminPasswordInput').focus(), 80);
-    };
-
-    window.closeDeleteAllAdminTasksModal = function () {
-      document.getElementById('deleteAllAdminTasksModal').classList.add('hidden');
-    };
-
-    window.confirmDeleteAllAdminTasksNow = async function (e) {
-      e.preventDefault();
-      const inputPwd = document.getElementById('deleteAllAdminPasswordInput').value;
-      const correctPwd = APP_STATE.settings.adminPassword || '1234';
-
-      if (inputPwd !== correctPwd) {
-        showToast('版主密碼不正確，已取消清空操作！', '❌');
-        document.getElementById('deleteAllAdminPasswordInput').focus();
-        return;
-      }
-
-      const btn = document.getElementById('confirmDeleteAllAdminBtn');
-      btn.disabled = true;
-
-      try {
-        const oldTasks = [...APP_STATE.adminTasks];
-        APP_STATE.adminTasks = [];
-        APP_STATE.adminSelectedDateStr = '';
-        saveToLocalBackup();
-
-        if (APP_STATE.cloudReady && APP_STATE.db) {
-          const refs = oldTasks.map(t => doc(APP_STATE.db, 'artifacts', APP_STATE.appId, 'public', 'data', 'adminTasks', t.id));
-          for (let i = 0; i < refs.length; i += 400) {
-            const chunk = refs.slice(i, i + 400);
-            const batch = writeBatch(APP_STATE.db);
-            chunk.forEach(ref => batch.delete(ref));
-            await batch.commit();
+            `;
           }
         }
 
@@ -5315,10 +4697,26 @@
     };
 
     // ==================== 15. AI 一鍵上傳解析 ====================
+    window.saveGeminiApiKeyPreference = function (val) {
+      try {
+        localStorage.setItem('vocus_custom_gemini_key', (val || '').trim());
+      } catch (e) {}
+    };
+
+    function getSavedGeminiApiKey() {
+      try {
+        return (localStorage.getItem('vocus_custom_gemini_key') || '').trim();
+      } catch (e) {
+        return '';
+      }
+    }
+
     window.openAdminAiUploadModal = function () {
       clearSelectedAdminAiFile();
       document.getElementById('adminAiExtraTextInput').value = '';
       document.getElementById('adminAiAnalyzingBox').classList.add('hidden');
+      const keyInp = document.getElementById('adminGeminiApiKeyInput');
+      if (keyInp) keyInp.value = getSavedGeminiApiKey();
       document.getElementById('adminAiUploadModal').classList.remove('hidden');
     };
 
@@ -5367,6 +4765,59 @@
       return result.value || '';
     }
 
+    async function extractPdfTextLocal(file) {
+      if (typeof window.pdfjsLib === 'undefined') return '';
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      let fullText = '';
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const content = await page.getTextContent();
+        const pageStr = content.items.map(item => item.str).join(' ');
+        fullText += `\n${pageStr}`;
+      }
+      return fullText.trim();
+    }
+
+    function localSmartParseAdminDocument(rawText, fileName, fallbackDateStr) {
+      const combined = `${fileName || ''}\n${rawText || ''}`;
+      let dept = '全校';
+      if (/教務|領域|研習|段考|作業|課程|閱讀/.test(combined)) dept = '教務';
+      else if (/學務|運動會|社團|衛生|健康|生教|訓育|反毒|防災/.test(combined)) dept = '學務';
+      else if (/總務|修繕|採購|設備|財產|安全檢查/.test(combined)) dept = '總務';
+      else if (/輔導|特教|認輔|親職|家庭教育|心理/.test(combined)) dept = '輔導';
+      else if (/人事|差勤|考核|研習時數|公假|薪資/.test(combined)) dept = '人事';
+
+      let detectedDate = fallbackDateStr;
+      const rocMatch = combined.match(/1(\d{2})\s*[年\/\.\-]\s*(\d{1,2})\s*[月\/\.\-]\s*(\d{1,2})/);
+      const adMatch = combined.match(/(202\d)\s*[年\/\.\-]\s*(\d{1,2})\s*[月\/\.\-]\s*(\d{1,2})/);
+      const mdMatch = combined.match(/\((\d{2})(\d{2})\)/) || combined.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
+
+      if (rocMatch) {
+        const y = 1911 + Number(`1${rocMatch[1]}`);
+        detectedDate = `${y}-${String(rocMatch[2]).padStart(2, '0')}-${String(rocMatch[3]).padStart(2, '0')}`;
+      } else if (adMatch) {
+        detectedDate = `${adMatch[1]}-${String(adMatch[2]).padStart(2, '0')}-${String(adMatch[3]).padStart(2, '0')}`;
+      } else if (mdMatch) {
+        const y = new Date().getFullYear();
+        detectedDate = `${y}-${String(mdMatch[1]).padStart(2, '0')}-${String(mdMatch[2]).padStart(2, '0')}`;
+      }
+
+      const cleanTitle = (fileName ? fileName.replace(/\.[^/.]+$/, '') : '') ||
+        (rawText.split('\n').map(s => s.trim()).find(s => s.length >= 3) || '校務通知事項').slice(0, 36);
+
+      const cleanSummary = (rawText || '').replace(/\s{2,}/g, '\n').trim().slice(0, 1500) ||
+        `已匯入「${fileName}」，請依通知時間留意相關辦理事項。`;
+
+      return [{
+        dept,
+        title: cleanTitle,
+        dateStr: /^\d{4}-\d{2}-\d{2}$/.test(detectedDate) ? detectedDate : fallbackDateStr,
+        summary: cleanSummary
+      }];
+    }
+
     window.runAdminAiExtraction = async function () {
       const file = APP_STATE.selectedAiFile;
       const extraText = document.getElementById('adminAiExtraTextInput').value.trim();
@@ -5401,23 +4852,28 @@ ${extraText ? `\n補充公告文字：\n${extraText}` : ''}`
         let sourceFileDataUrl = '';
         let sourceFileMime = '';
         let sourceRawText = extraText || '';
+        const isOversizedFile = Boolean(file && file.size > 750 * 1024);
 
         if (file) {
           const lowerName = file.name.toLowerCase();
           sourceFileMime = file.type || '';
           if (lowerName.endsWith('.docx')) {
             const wordText = await extractDocxText(file);
-            sourceRawText = wordText;
+            sourceRawText = [wordText, extraText].filter(Boolean).join('\n\n');
             userParts.push({ text: `\n以下是 Word 文件內容：\n${wordText}` });
-            if (file.size <= 750 * 1024) {
+            if (!isOversizedFile) {
               const b64Doc = await fileToBase64Pure(file);
               sourceFileDataUrl = `data:${file.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'};base64,${b64Doc}`;
             }
           } else if (lowerName.endsWith('.pdf') || file.type === 'application/pdf') {
-            const b64 = await fileToBase64Pure(file);
-            userParts.push({ inlineData: { mimeType: 'application/pdf', data: b64 } });
-            if (file.size <= 750 * 1024) {
+            const extractedPdfText = await extractPdfTextLocal(file).catch(() => '');
+            sourceRawText = [extractedPdfText, extraText].filter(Boolean).join('\n\n');
+            if (!isOversizedFile) {
+              const b64 = await fileToBase64Pure(file);
+              userParts.push({ inlineData: { mimeType: 'application/pdf', data: b64 } });
               sourceFileDataUrl = `data:application/pdf;base64,${b64}`;
+            } else if (extractedPdfText) {
+              userParts.push({ text: `\n以下是 PDF 文件擷取文字：\n${extractedPdfText}` });
             }
           } else if (file.type.startsWith('image/')) {
             const compressedDataUrl = await compressImageToDataUrl(file, 1200, 0.8);
@@ -5427,40 +4883,51 @@ ${extraText ? `\n補充公告文字：\n${extraText}` : ''}`
           }
         }
 
-        const payload = {
-          contents: [{ role: 'user', parts: userParts }],
-          systemInstruction: { parts: [{ text: systemPrompt }] },
-          generationConfig: {
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: 'ARRAY',
-              items: {
-                type: 'OBJECT',
-                properties: {
-                  dept: { type: 'STRING' },
-                  title: { type: 'STRING' },
-                  dateStr: { type: 'STRING' },
-                  summary: { type: 'STRING' }
-                },
-                required: ['dept', 'title', 'dateStr', 'summary']
+        let parsedItems = [];
+        const customKey = getSavedGeminiApiKey();
+
+        try {
+          const payload = {
+            contents: [{ role: 'user', parts: userParts }],
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            generationConfig: {
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    dept: { type: 'STRING' },
+                    title: { type: 'STRING' },
+                    dateStr: { type: 'STRING' },
+                    summary: { type: 'STRING' }
+                  },
+                  required: ['dept', 'title', 'dateStr', 'summary']
+                }
               }
             }
+          };
+
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(customKey)}`;
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) throw new Error('API_FALLBACK');
+          const result = await response.json();
+          parsedItems = JSON.parse(result?.candidates?.[0]?.content?.parts?.[0]?.text || '[]');
+        } catch (apiErr) {
+          // 外部網域（如 GitHub Pages）未設定 API Key 時，自動無縫切換至內建本地智慧解析引擎
+          if (file && file.type.startsWith('image/') && !sourceRawText) {
+            throw new Error('IMAGE_NEEDS_KEY');
           }
-        };
-
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=`;
-        const response = await fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-
-        if (!response.ok) throw new Error('AI 服務暫時忙碌，請稍後再試');
-        const result = await response.json();
-        const parsedItems = JSON.parse(result?.candidates?.[0]?.content?.parts?.[0]?.text || '[]');
+          parsedItems = localSmartParseAdminDocument(sourceRawText, sourceFileName, todayStr);
+        }
 
         if (!Array.isArray(parsedItems) || parsedItems.length === 0) {
-          showToast('AI 未在文件中找到明確的行政工作項目', 'ℹ️');
+          showToast('未在文件中找到明確的行政工作項目，請試著補充文字說明', 'ℹ️');
           return;
         }
 
@@ -5470,17 +4937,26 @@ ${extraText ? `\n補充公告文字：\n${extraText}` : ''}`
           dateStr: /^\d{4}-\d{2}-\d{2}$/.test(item.dateStr) ? item.dateStr : todayStr,
           summary: (item.summary || '').trim(),
           sourceFileName,
-          sourceFileDataUrl,
-          sourceFileMime,
+          isOversizedTextOnly: isOversizedFile,
+          sourceFileDataUrl: isOversizedFile ? '' : sourceFileDataUrl,
+          sourceFileMime: isOversizedFile ? '' : sourceFileMime,
           sourceRawText,
-          evidenceImageUrl: uploadedEvidenceImageUrl
+          evidenceImageUrl: isOversizedFile ? '' : uploadedEvidenceImageUrl
         }));
+
+        if (isOversizedFile) {
+          showToast(`檔案超過 750KB，已僅保存文字並記錄資料來源「${sourceFileName}」`, '📁');
+        }
 
         closeAdminAiUploadModal();
         await processNextAiParsedItem();
       } catch (err) {
         console.error('AI 解析錯誤:', err);
-        showToast('檔案解析時發生錯誤，請確認檔案未加密或稍後再試', '⚠️');
+        if (err && err.message === 'IMAGE_NEEDS_KEY') {
+          showToast('純圖片掃描檔在 GitHub 網址需先展開上方填寫 Gemini API Key（PDF / Word 則可直接免金鑰解析）！', '🔑');
+        } else {
+          showToast('檔案解析時發生錯誤，請確認檔案未加密或稍後再試', '⚠️');
+        }
       } finally {
         btn.disabled = false;
         loadingBox.classList.add('hidden');
@@ -5541,8 +5017,7 @@ ${extraText ? `\n補充公告文字：\n${extraText}` : ''}`
         document.getElementById('adminDuplicateConflictModal').classList.remove('hidden');
         return;
       }
-
-      const initialPhotos = nextItem.evidenceImageUrl
+      const initialPhotos = (!nextItem.isOversizedTextOnly && nextItem.evidenceImageUrl)
         ? [{ dataUrl: nextItem.evidenceImageUrl, caption: nextItem.sourceFileName || 'AI 上傳公文' }]
         : [];
       await saveAdminTaskToCloud({
@@ -5553,11 +5028,12 @@ ${extraText ? `\n補充公告文字：\n${extraText}` : ''}`
         dateStr: nextItem.dateStr,
         completed: false,
         sourceFileName: nextItem.sourceFileName,
+        isOversizedTextOnly: Boolean(nextItem.isOversizedTextOnly),
         sourceFileDataUrl: nextItem.sourceFileDataUrl || '',
         sourceFileMime: nextItem.sourceFileMime || '',
         sourceRawText: nextItem.sourceRawText || '',
         evidenceImages: initialPhotos,
-        evidenceImageUrl: nextItem.evidenceImageUrl || '',
+        evidenceImageUrl: nextItem.isOversizedTextOnly ? '' : (nextItem.evidenceImageUrl || ''),
         createdAt: new Date().toISOString()
       });
 
@@ -5569,28 +5045,27 @@ ${extraText ? `\n補充公告文字：\n${extraText}` : ''}`
       document.getElementById('adminDuplicateConflictModal').classList.add('hidden');
       APP_STATE.currentConflictPair = null;
 
-      if (pair) {
-        if (choice === 'overwrite') {
-          const updatedPhotos = pair.incoming.evidenceImageUrl
+          const updatedPhotos = (!pair.incoming.isOversizedTextOnly && pair.incoming.evidenceImageUrl)
             ? [{ dataUrl: pair.incoming.evidenceImageUrl, caption: pair.incoming.sourceFileName || '最新上傳公文' }]
-            : (pair.existing.evidenceImages || []);
+            : (pair.incoming.isOversizedTextOnly ? [] : (pair.existing.evidenceImages || []));
           await saveAdminTaskToCloud({
             ...pair.existing,
             title: pair.incoming.title,
             summary: pair.incoming.summary || pair.existing.summary,
             dateStr: pair.incoming.dateStr,
             sourceFileName: pair.incoming.sourceFileName,
-            sourceFileDataUrl: pair.incoming.sourceFileDataUrl || pair.existing.sourceFileDataUrl || '',
-            sourceFileMime: pair.incoming.sourceFileMime || pair.existing.sourceFileMime || '',
+            isOversizedTextOnly: Boolean(pair.incoming.isOversizedTextOnly),
+            sourceFileDataUrl: pair.incoming.isOversizedTextOnly ? '' : (pair.incoming.sourceFileDataUrl || pair.existing.sourceFileDataUrl || ''),
+            sourceFileMime: pair.incoming.isOversizedTextOnly ? '' : (pair.incoming.sourceFileMime || pair.existing.sourceFileMime || ''),
             sourceRawText: pair.incoming.sourceRawText || pair.existing.sourceRawText || '',
             evidenceImages: updatedPhotos,
-            evidenceImageUrl: pair.incoming.evidenceImageUrl || pair.existing.evidenceImageUrl || '',
+            evidenceImageUrl: pair.incoming.isOversizedTextOnly ? '' : (pair.incoming.evidenceImageUrl || pair.existing.evidenceImageUrl || ''),
             completed: false,
             updatedAt: new Date().toISOString()
           });
           showToast(`已覆蓋舊資料並將日期更新為 ${pair.incoming.dateStr}！`, '🔄');
         } else if (choice === 'keep_both') {
-          const newPhotos = pair.incoming.evidenceImageUrl
+          const newPhotos = (!pair.incoming.isOversizedTextOnly && pair.incoming.evidenceImageUrl)
             ? [{ dataUrl: pair.incoming.evidenceImageUrl, caption: pair.incoming.sourceFileName || 'AI 上傳公文' }]
             : [];
           await saveAdminTaskToCloud({
@@ -5601,11 +5076,12 @@ ${extraText ? `\n補充公告文字：\n${extraText}` : ''}`
             dateStr: pair.incoming.dateStr,
             completed: false,
             sourceFileName: pair.incoming.sourceFileName,
+            isOversizedTextOnly: Boolean(pair.incoming.isOversizedTextOnly),
             sourceFileDataUrl: pair.incoming.sourceFileDataUrl || '',
             sourceFileMime: pair.incoming.sourceFileMime || '',
             sourceRawText: pair.incoming.sourceRawText || '',
             evidenceImages: newPhotos,
-            evidenceImageUrl: pair.incoming.evidenceImageUrl || '',
+            evidenceImageUrl: pair.incoming.isOversizedTextOnly ? '' : (pair.incoming.evidenceImageUrl || ''),
             createdAt: new Date().toISOString()
           });
         }
