@@ -157,13 +157,14 @@
         </div>
 
         <!-- 雲端同步狀態燈號 -->
-        <div id="cloudSyncBadge" title="資料已與雲端即時同步，所有裝置開啟網址皆看到相同內容"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50/90 border border-emerald-200/80 text-xs sm:text-sm font-medium text-emerald-700">
-          <span id="cloudSyncDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
-          <span id="cloudSyncText" class="hidden sm:inline">雲端連線中</span>
+        <!-- 瀏覽人次與即時在線人數徽章 -->
+        <div title="目前同時在線瀏覽人數" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-vocus-border text-xs sm:text-sm text-vocus-sub">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span class="hidden md:inline">在線</span>
+          <strong id="onlineCountDisplay" class="text-vocus-sage font-semibold">1</strong>
+          <span class="hidden md:inline">人</span>
         </div>
 
-        <!-- 瀏覽人次徽章 -->
         <div title="累積瀏覽人次" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-vocus-border text-xs sm:text-sm text-vocus-sub">
           <i data-lucide="eye" class="w-4 h-4 text-vocus-coral"></i>
           <span class="hidden md:inline">瀏覽人次</span>
@@ -1179,24 +1180,25 @@
       </section>
 
       <!-- 區塊 3：變更版主密碼與密碼提示語 -->
+      <!-- 區塊 4：瀏覽人次統計管理與新學期重置 -->
       <section class="space-y-3 pt-3 border-t border-vocus-border">
-        <h4 class="font-cute text-lg font-bold text-vocus-ink">3. 變更版主登入密碼與密碼提示語</h4>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="rounded-2xl bg-vocus-bg border border-vocus-border p-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <label class="block text-sm font-medium text-vocus-sub mb-1">新管理密碼（留白則維持原密碼）</label>
-            <input id="backendNewPasswordInput" type="password" placeholder="輸入新密碼..."
-              class="w-full px-3.5 py-2 text-base rounded-xl border border-vocus-border focus:outline-none focus:border-vocus-coral" />
+            <h4 class="font-cute text-base sm:text-lg font-bold text-vocus-ink flex items-center gap-1.5">
+              <span>📊</span>
+              <span>累積瀏覽人次管理（目前：<strong id="backendViewCountText" class="text-vocus-coral">1</strong> 人次）</span>
+            </h4>
+            <p class="text-xs sm:text-sm text-vocus-sub mt-0.5">
+              測試完成或新學期開始時，可將全站累積瀏覽人次重新歸零計算。
+            </p>
           </div>
-          <div>
-            <label class="block text-sm font-medium text-vocus-sub mb-1">密碼提示語（顯示於登入視窗）</label>
-            <input id="backendPasswordHintInput" type="text" placeholder="例如：我的生日四碼、學校分機..."
-              class="w-full px-3.5 py-2 text-base rounded-xl border border-vocus-border focus:outline-none focus:border-vocus-coral" />
-          </div>
+          <button type="button" onclick="resetSiteViewCountToZero()"
+            class="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-white hover:bg-orange-50 text-vocus-coral border border-orange-200 shadow-2xs transition cursor-pointer">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            <span>瀏覽人次歸零</span>
+          </button>
         </div>
-      </section>
 
-      <!-- 區塊 4：新學期 / 新班級重置（一鍵清空全部文章） -->
-      <section class="space-y-3 pt-3 border-t border-vocus-border">
         <div class="rounded-2xl bg-rose-50/80 border border-rose-200 p-4 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div>
@@ -1512,7 +1514,7 @@
   </div>
 
   <!-- ==================== 7-8. 專屬「變更管理密碼與密碼提示語」獨立 Modal ==================== -->
-  <div id="passwordSettingsModal" style="z-index: 9999;" class="fixed inset-0 hidden bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="passwordSettingsModal" style="z-index: 9999;" onclick="if(event.target === this) closePasswordSettingsModal()" class="fixed inset-0 hidden bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl border border-vocus-border max-w-md w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between pb-3 border-b border-vocus-border">
         <div class="flex items-center gap-2">
@@ -1912,6 +1914,9 @@
               saveToLocalBackup();
               if (APP_STATE.isAdmin) renderAdminWorkspace();
             }, (err) => console.warn('行政事項監聽提示:', err));
+
+            // 即時監聽與更新「在線人數」(presence)
+            startOnlinePresenceTracking(user.uid);
           } catch (permErr) {
             console.warn('Firestore 權限尚未開放，自動切換本機模式:', permErr);
             APP_STATE.cloudReady = false;
@@ -1937,6 +1942,43 @@
         saveToLocalBackup();
         renderAllUI();
       }
+    }
+
+    // ==================== 即時在線人數心跳追蹤 ====================
+    let presenceHeartbeatTimer = null;
+    function startOnlinePresenceTracking(uid) {
+      if (!APP_STATE.cloudReady || !APP_STATE.db || !uid) return;
+      const sessionId = `${uid}_${Math.random().toString(36).slice(2, 8)}`;
+      const presenceCol = collection(APP_STATE.db, 'artifacts', APP_STATE.appId, 'public', 'data', 'presence');
+      const myPresenceRef = doc(presenceCol, sessionId);
+
+      const sendHeartbeat = () => {
+        setDoc(myPresenceRef, {
+          uid,
+          lastActive: Date.now()
+        }).catch(() => {});
+      };
+
+      sendHeartbeat();
+      if (presenceHeartbeatTimer) clearInterval(presenceHeartbeatTimer);
+      presenceHeartbeatTimer = setInterval(sendHeartbeat, 25000);
+
+      window.addEventListener('beforeunload', () => {
+        deleteDoc(myPresenceRef).catch(() => {});
+      });
+
+      onSnapshot(presenceCol, (snap) => {
+        const now = Date.now();
+        let activeCount = 0;
+        snap.forEach((d) => {
+          const data = d.data();
+          if (data && typeof data.lastActive === 'number' && (now - data.lastActive) < 70000) {
+            activeCount += 1;
+          }
+        });
+        const onlineEl = document.getElementById('onlineCountDisplay');
+        if (onlineEl) onlineEl.textContent = String(Math.max(1, activeCount));
+      }, () => {});
     }
 
     // ==================== 1. 即時日曆時鐘 ====================
@@ -3458,8 +3500,20 @@
       document.getElementById('backendDbSubtitleInput').value = APP_STATE.settings.dbSubtitle || '';
       document.getElementById('backendNewPasswordInput').value = '';
       document.getElementById('backendPasswordHintInput').value = APP_STATE.settings.passwordHint || '';
+      const vcText = document.getElementById('backendViewCountText');
+      if (vcText) vcText.textContent = String(APP_STATE.settings.viewCount ?? 0);
       renderBackendCategoriesList();
       document.getElementById('backendModal').classList.remove('hidden');
+    };
+
+    window.resetSiteViewCountToZero = async function () {
+      APP_STATE.settings.viewCount = 0;
+      const mainVc = document.getElementById('viewCountDisplay');
+      const modalVc = document.getElementById('backendViewCountText');
+      if (mainVc) mainVc.textContent = '0';
+      if (modalVc) modalVc.textContent = '0';
+      await persistSettingsToCloud();
+      showToast('已將累積瀏覽人次歸零並同步至雲端！', '🔄');
     };
 
     window.closeBackendModal = function () {
@@ -3486,10 +3540,6 @@
       if (!modal) return;
       modal.classList.add('hidden');
       modal.style.display = 'none';
-    };
-
-    window.closePasswordSettingsModal = function () {
-      document.getElementById('passwordSettingsModal').classList.add('hidden');
     };
 
     window.savePasswordAndHintFromModal = async function (e) {
