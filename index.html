@@ -1170,6 +1170,14 @@
         <div class="flex gap-2">
           <input id="newCategoryNameInput" type="text" placeholder="輸入新分類名稱（例如：今日功課、參考解答）..."
             class="flex-1 px-3.5 py-2 text-base rounded-xl border border-vocus-border focus:outline-none focus:border-vocus-coral" />
+          <button type="button" onclick="addNewCategoryFromBackend()"
+            class="px-4 py-2 rounded-xl text-sm font-semibold bg-vocus-sage hover:opacity-90 text-white shrink-0 cursor-pointer">
+            ＋ 新增分類
+          </button>
+        </div>
+        <div id="backendCategoriesList" class="space-y-2"></div>
+      </section>
+
       <!-- 區塊 3：變更版主密碼與密碼提示語 -->
       <section class="space-y-3 pt-3 border-t border-vocus-border">
         <h4 class="font-cute text-lg font-bold text-vocus-ink">3. 變更版主登入密碼與密碼提示語</h4>
@@ -1504,7 +1512,7 @@
   </div>
 
   <!-- ==================== 7-8. 專屬「變更管理密碼與密碼提示語」獨立 Modal ==================== -->
-  <div id="passwordSettingsModal" class="fixed inset-0 z-50 hidden bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="passwordSettingsModal" style="z-index: 9999;" class="fixed inset-0 hidden bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl border border-vocus-border max-w-md w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between pb-3 border-b border-vocus-border">
         <div class="flex items-center gap-2">
@@ -3459,10 +3467,25 @@
     };
 
     window.openPasswordSettingsModal = function () {
-      document.getElementById('quickModalNewPasswordInput').value = '';
-      document.getElementById('quickModalPasswordHintInput').value = APP_STATE.settings.passwordHint || '';
-      document.getElementById('passwordSettingsModal').classList.remove('hidden');
-      setTimeout(() => document.getElementById('quickModalPasswordHintInput').focus(), 80);
+      const modal = document.getElementById('passwordSettingsModal');
+      if (!modal) {
+        showToast('視窗載入中，請重新整理頁面後再試一次', '⚠️');
+        return;
+      }
+      const pwdInput = document.getElementById('quickModalNewPasswordInput');
+      const hintInput = document.getElementById('quickModalPasswordHintInput');
+      if (pwdInput) pwdInput.value = '';
+      if (hintInput) hintInput.value = APP_STATE.settings.passwordHint || '';
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+      if (hintInput) setTimeout(() => hintInput.focus(), 80);
+    };
+
+    window.closePasswordSettingsModal = function () {
+      const modal = document.getElementById('passwordSettingsModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.style.display = 'none';
     };
 
     window.closePasswordSettingsModal = function () {
