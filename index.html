@@ -641,6 +641,23 @@
           </div>
           <div id="backendCategoriesList" class="flex flex-wrap gap-2"></div>
         </section>
+
+        <!-- 4. 雲端 Firebase 連線與資料備份設定 -->
+        <section class="pt-4 border-t border-[#ece5d8] space-y-2.5">
+          <h4 class="font-bold text-sm text-[#3f3b37]">4. ☁️ 跨裝置雲端同步設定（選填）與資料備份</h4>
+          <p class="text-[11px] text-[#8c8275] leading-relaxed">
+            若您有專屬的 Firebase 設定物件（<code>{"apiKey": "...", "projectId": "..."}</code>），可貼於下方儲存即可開啟多裝置即時雲端同步；未填寫時預設安全儲存於本機瀏覽器。
+          </p>
+          <textarea id="customFirebaseConfigInput" rows="3" placeholder='貼上 Firebase Config JSON，例如：{"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full px-3 py-2 rounded-xl border border-[#dcd3c5] font-mono text-[11px]"></textarea>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="saveCustomFirebaseConfig()" class="px-3.5 py-1.5 rounded-xl font-semibold bg-emerald-700 hover:bg-emerald-800 text-white">💾 儲存雲端連線並套用</button>
+            <button onclick="exportAllBackupJson()" class="px-3.5 py-1.5 rounded-xl font-semibold bg-[#f3efe8] hover:bg-[#e5ded2] text-[#3f3b37] border border-[#dcd3c5]">📥 下載全站資料備份 (.json)</button>
+            <label class="cursor-pointer px-3.5 py-1.5 rounded-xl font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200">
+              📤 還原備份檔
+              <input type="file" accept=".json" onchange="importAllBackupJson(event)" class="hidden" />
+            </label>
+          </div>
+        </section>
       </div>
     </div>
   </div>
@@ -977,33 +994,43 @@
       // 先載入本機備援資料（確保無 Firebase Config 的靜態網站也能流暢運作）
       loadLocalFallbackState();
 
-      // 若環境提供 Firebase 設定則同步雲端
-      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+      // 優先讀取環境變數或版主在後台儲存的自訂 Firebase Config
+      let rawFbConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+        ? __firebase_config
+        : localStorage.getItem('class_board_custom_firebase_config');
+
+      if (rawFbConfig) {
         try {
-          const firebaseConfig = JSON.parse(__firebase_config);
-          const app = initializeApp(firebaseConfig);
-          db = getFirestore(app);
-          auth = getAuth(app);
+          const firebaseConfig = typeof rawFbConfig === 'string' ? JSON.parse(rawFbConfig) : rawFbConfig;
+          if (firebaseConfig && firebaseConfig.apiKey) {
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
 
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            await signInWithCustomToken(auth, __initial_auth_token);
-          } else {
-            await signInAnonymously(auth);
-          }
-          currentUser = auth.currentUser;
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+              await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+              await signInAnonymously(auth);
+            }
+            currentUser = auth.currentUser;
 
-          if (currentUser && db) {
-            setupFirestoreListeners();
-            startPresenceHeartbeat();
-            incrementTotalViewsCloud();
-            return;
+            if (currentUser && db) {
+              const syncTxt = document.getElementById('syncStatusText');
+              if (syncTxt) syncTxt.textContent = '雲端已同步';
+              setupFirestoreListeners();
+              startPresenceHeartbeat();
+              incrementTotalViewsCloud();
+              return;
+            }
           }
         } catch (err) {
           console.warn('雲端初始化切換至本機模式:', err);
         }
       }
 
-      // 單機／靜態網頁備援計數
+      // 單機／靜態網頁模式（完全正常運作，不報錯、不當機）
+      const syncTxt = document.getElementById('syncStatusText');
+      if (syncTxt) syncTxt.textContent = '本機已儲存';
       APP_STATE.totalViews = (APP_STATE.totalViews || 0) + 1;
       saveLocalFallbackState();
       updateAllUI();
@@ -2593,11 +2620,63 @@
     window.openBackendModal = function() {
       document.getElementById('backendMainTitleInput').value = APP_STATE.siteTitle;
       document.getElementById('backendSubTitleInput').value = APP_STATE.siteSubTitle;
+      const savedFb = localStorage.getItem('class_board_custom_firebase_config') || '';
+      const fbBox = document.getElementById('customFirebaseConfigInput');
+      if (fbBox) fbBox.value = savedFb;
       renderBackendScheduledPosts();
       renderBackendCategories();
       const modal = document.getElementById('backendModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+    };
+
+    window.saveCustomFirebaseConfig = function() {
+      const val = (document.getElementById('customFirebaseConfigInput')?.value || '').trim();
+      if (!val) {
+        localStorage.removeItem('class_board_custom_firebase_config');
+        showToast('已清除自訂雲端設定，重整後將使用本機模式');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(val);
+        if (!parsed.apiKey) throw new Error('缺少 apiKey');
+        localStorage.setItem('class_board_custom_firebase_config', JSON.stringify(parsed));
+        showToast('雲端設定已儲存！正在重新連線...', 'success');
+        setTimeout(() => location.reload(), 800);
+      } catch (e) {
+        showToast('JSON 格式不正確，請確認包含完整大括號與 apiKey', 'error');
+      }
+    };
+
+    window.exportAllBackupJson = function() {
+      saveLocalFallbackState();
+      const raw = localStorage.getItem('class_board_state_v26') || '{}';
+      const blob = new Blob([raw], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `class-board-backup-${toLocalDateStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('已下載全站資料備份檔！', 'success');
+    };
+
+    window.importAllBackupJson = function(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          Object.assign(APP_STATE, parsed);
+          saveLocalFallbackState();
+          updateAllUI();
+          showToast('備份資料已成功還原！', 'success');
+        } catch (err) {
+          showToast('備份檔格式錯誤，無法還原', 'error');
+        }
+      };
+      reader.readAsText(file);
     };
 
     window.closeBackendModal = function() {
