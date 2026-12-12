@@ -1709,6 +1709,16 @@
       return getPostTargetDateStr(post) > todayStr;
     }
 
+    // 判斷文章是否為「近兩日內（48 小時內）」新發布或更新
+    function isWithinLastTwoDays(item) {
+      const refIso = item?.updatedAt || item?.createdAt;
+      if (!refIso) return false;
+      const t = new Date(refIso).getTime();
+      if (Number.isNaN(t)) return false;
+      const diff = Date.now() - t;
+      return diff >= -60000 && diff <= 2 * 24 * 60 * 60 * 1000;
+    }
+
     function getVisiblePostsForCurrentUser() {
       if (APP_STATE.isAdmin) return APP_STATE.posts;
       return APP_STATE.posts.filter(p => !isPostScheduledForFuture(p));
@@ -2799,6 +2809,8 @@
         const readCount = post.readCount || 0;
         const postDateLabel = getPostTargetDateStr(post).replace(/-/g, '/');
         const isScheduled = isPostScheduledForFuture(post);
+        const isNewTwoDays = !isScheduled && isWithinLastTwoDays(post);
+        const isEditedPost = Boolean(post.isEdited);
 
         let galleryHtml = '';
         if (imgs.length > 0) {
@@ -2867,6 +2879,17 @@
             class="rounded-3xl border p-5 sm:p-6 shadow-vocus transition hover:shadow-md cursor-pointer ${cardTheme}">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div class="flex items-center gap-2 flex-wrap">
+                ${isNewTwoDays ? `
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-bold bg-rose-50 text-rose-600 border border-rose-200 shadow-2xs">
+                    <span class="text-rose-500">🔥</span>
+                    <span>NEW</span>
+                  </span>
+                ` : ''}
+                ${isEditedPost ? `
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-semibold bg-sky-50 text-sky-800 border border-sky-200">
+                    (已編輯更新)
+                  </span>
+                ` : ''}
                 ${isScheduled ? `
                   <span class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs sm:text-sm font-bold bg-amber-100 text-amber-900 border border-amber-300">
                     ⏰ 預約排程中（預計 ${postDateLabel} 公開）
@@ -2921,7 +2944,7 @@
             </div>
 
             <h3 class="font-cute text-xl sm:text-[26px] font-bold text-vocus-ink leading-snug">
-              ${escapeHtml(post.title)}
+              ${isEditedPost ? '<span class="text-sky-700 font-semibold text-base sm:text-lg mr-1">(已編輯更新)</span>' : ''}${escapeHtml(post.title)}
             </h3>
 
             ${post.content ? `
@@ -4007,6 +4030,8 @@
           youtubeUrl: document.getElementById('postYoutubeInput').value.trim(),
           linkUrl: document.getElementById('postLinkUrlInput').value.trim(),
           readCount: existing ? (existing.readCount || 0) : 0,
+          isEdited: isEdit ? true : Boolean(existing?.isEdited),
+          updatedAt: isEdit ? new Date().toISOString() : (existing?.updatedAt || ''),
           createdAt: existing ? existing.createdAt : new Date(chosenDateStr + 'T08:00:00').toISOString()
         };
 
@@ -4624,6 +4649,8 @@
         const badgeCls = deptColors[task.dept] || 'bg-vocus-soft text-vocus-ink';
         const isOverdue = !task.completed && task.dateStr && (new Date(task.dateStr + 'T00:00:00').getTime() < nowMidnight);
         const isFutureScheduled = !task.completed && task.dateStr && task.dateStr > todayStr;
+        const isNewAdminTwoDays = isWithinLastTwoDays(task);
+        const isEditedAdmin = Boolean(task.isEdited);
 
         const taskPhotos = Array.isArray(task.evidenceImages) && task.evidenceImages.length > 0
           ? task.evidenceImages
@@ -4658,31 +4685,14 @@
             </div>
           `;
         } else if (task.sourceFileName) {
-          const isOversizedTextOnly = Boolean(task.isOversizedTextOnly);
-          if (isOversizedTextOnly) {
-            evidenceHtml = `
-              <div class="mt-4 pt-3 border-t border-vocus-border/70">
-                <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-vocus-soft/75 border border-vocus-border/80 text-xs sm:text-sm text-vocus-sub">
-                  <span>📁</span>
-                  <span>資料來源：<strong class="text-vocus-ink">${escapeHtml(task.sourceFileName)}</strong>（檔案超過 750KB，僅保留文字紀錄）</span>
-                </div>
+          evidenceHtml = `
+            <div class="mt-4 pt-3 border-t border-vocus-border/70">
+              <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-vocus-soft/75 border border-vocus-border/80 text-xs sm:text-sm text-vocus-sub">
+                <span>📁</span>
+                <span>資料來源：<strong class="text-vocus-ink">${escapeHtml(task.sourceFileName)}</strong></span>
               </div>
-            `;
-          } else {
-            const hasViewableSource = Boolean(task.sourceFileDataUrl || task.sourceRawText);
-            evidenceHtml = `
-              <div class="mt-4 pt-3 border-t border-vocus-border/70">
-                <button type="button" onclick="openAdminSourceDocViewer('${escapeAttr(task.id)}')"
-                  class="group inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-vocus-bg hover:bg-orange-50/90 border border-vocus-border hover:border-vocus-coral/60 text-xs sm:text-sm text-vocus-ink transition cursor-pointer shadow-2xs">
-                  <span class="text-base">📄</span>
-                  <span>原始匯入文件佐證：<strong class="underline decoration-vocus-coral/60 group-hover:text-vocus-coral">${escapeHtml(task.sourceFileName)}</strong></span>
-                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${hasViewableSource ? 'bg-vocus-coral text-white' : 'bg-stone-200 text-stone-700'}">
-                    ${hasViewableSource ? '🔍 點擊檢視原檔' : '查看資訊'}
-                  </span>
-                </button>
-              </div>
-            `;
-          }
+            </div>
+          `;
         }
 
         return `
@@ -4690,6 +4700,17 @@
             class="rounded-3xl border p-5 sm:p-6 shadow-vocus transition ${task.completed ? 'bg-stone-50/90 border-vocus-border opacity-80' : 'bg-white border-vocus-border hover:shadow-md'}">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
               <div class="flex items-center gap-2 flex-wrap">
+                ${isNewAdminTwoDays ? `
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-bold bg-rose-50 text-rose-600 border border-rose-200 shadow-2xs">
+                    <span class="text-rose-500">🔥</span>
+                    <span>NEW</span>
+                  </span>
+                ` : ''}
+                ${isEditedAdmin ? `
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-semibold bg-sky-50 text-sky-800 border border-sky-200">
+                    (已編輯更新)
+                  </span>
+                ` : ''}
                 <span class="px-3 py-0.5 rounded-full text-xs sm:text-sm font-bold ${badgeCls}">${escapeHtml(task.dept)}</span>
                 <span class="text-sm font-medium ${isOverdue ? 'text-rose-600 font-bold' : 'text-vocus-coral'}">
                   📅 ${escapeHtml(task.dateStr || '未定日期')} ${isOverdue ? '（已逾期）' : (isFutureScheduled ? '（預約排程）' : '')}
@@ -4721,7 +4742,7 @@
             </div>
 
             <h4 class="font-cute text-lg sm:text-2xl font-bold text-vocus-ink ${task.completed ? 'line-through text-vocus-sub' : ''}">
-              ${escapeHtml(task.title)}
+              ${isEditedAdmin ? '<span class="text-sky-700 font-semibold text-base sm:text-lg mr-1">(已編輯更新)</span>' : ''}${escapeHtml(task.title)}
             </h4>
 
             ${task.summary ? `
@@ -4883,6 +4904,8 @@
         summary: document.getElementById('adminArtSummaryInput').value.trim(),
         completed: document.getElementById('adminArtCompletedCheck').checked,
         evidenceImages: APP_STATE.draftAdminPhotos,
+        isEdited: isEdit ? true : Boolean(existing?.isEdited),
+        updatedAt: isEdit ? new Date().toISOString() : (existing?.updatedAt || ''),
         createdAt: existing ? existing.createdAt : new Date().toISOString()
       };
 
@@ -5115,47 +5138,260 @@
       for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
         const page = await pdf.getPage(pageNum);
         const content = await page.getTextContent();
-        const pageStr = content.items.map(item => item.str).join(' ');
-        fullText += `\n${pageStr}`;
+        let lastY = null;
+        let pageLines = [];
+        let currentLine = '';
+        for (const item of content.items) {
+          const y = item.transform ? Math.round(item.transform[5]) : null;
+          if (lastY !== null && y !== null && Math.abs(y - lastY) > 6) {
+            if (currentLine.trim()) pageLines.push(currentLine.trim());
+            currentLine = item.str;
+          } else {
+            currentLine += (currentLine && !currentLine.endsWith(' ') && !item.str.startsWith(' ') ? ' ' : '') + item.str;
+          }
+          if (y !== null) lastY = y;
+        }
+        if (currentLine.trim()) pageLines.push(currentLine.trim());
+        fullText += `\n${pageLines.join('\n')}`;
       }
       return fullText.trim();
     }
 
+    function detectDeptFromText(text) {
+      if (/教務處|教務|教學組|註冊組|設備組|資訊組|領域|研習|段考|課程|閱讀|朗讀|演說/.test(text)) return '教務';
+      if (/學務處|學務|訓育組|生教組|體育組|衛生組|運動會|社團|健康|反毒|防災|朝會/.test(text)) return '學務';
+      if (/總務處|總務|事務組|出納組|文書組|修繕|採購|財產|安全檢查/.test(text)) return '總務';
+      if (/輔導室|輔導處|輔導|特教組|資料組|認輔|親職|家庭教育|心理/.test(text)) return '輔導';
+      if (/人事室|人事|差勤|考核|研習時數|公假|薪資/.test(text)) return '人事';
+      return '全校';
+    }
+
+    function extractAllDateEventsFromLines(lines, baseYear, fallbackDateStr) {
+      const events = [];
+      let currentDept = '全校';
+      let activeEvent = null;
+
+      const deptHeaderRegex = /^(?:[一二三四五六七八九十]+[、\.]\s*)?(教務處|學務處|總務處|輔導室|輔導處|人事室|校長室)/;
+      const dateLineRegex = /^(?:1\d{2}[年\/\.\-])?\s*(\d{1,2})\s*[月\/\.\-]\s*(\d{1,2})\s*(?:日)?\s*(?:[\(（][一二三四五六日][\)）])?\s*(.*)$/;
+      const numberedItemRegex = /^(\d+[\.、\)])\s*(.+)$/;
+
+      const flushActive = () => {
+        if (activeEvent && (activeEvent.title || activeEvent.lines.length > 0)) {
+          events.push(activeEvent);
+        }
+        activeEvent = null;
+      };
+
+      for (let rawLine of lines) {
+        const line = rawLine.replace(/\s+/g, ' ').trim();
+        if (!line) continue;
+
+        // 偵測處室大標題切換
+        const deptMatch = line.match(deptHeaderRegex);
+        if (deptMatch && line.length <= 16) {
+          flushActive();
+          currentDept = detectDeptFromText(deptMatch[1]);
+          continue;
+        }
+
+        // 偵測獨立日期開頭行（例如 12/08(二) 國語演說）
+        const dMatch = line.match(dateLineRegex);
+        if (dMatch) {
+          const mm = Number(dMatch[1]);
+          const dd = Number(dMatch[2]);
+          if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+            flushActive();
+            const dStr = `${baseYear}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+            const rest = (dMatch[3] || '').trim();
+            activeEvent = {
+              dept: currentDept,
+              dateStr: dStr,
+              title: rest,
+              lines: []
+            };
+            continue;
+          }
+        }
+
+        // 偵測編號項目（例如 1. 今日 12/8(二) 國語演說比賽...）
+        const numMatch = line.match(numberedItemRegex);
+        if (numMatch) {
+          const body = numMatch[2].trim();
+          const innerDate = body.match(/(\d{1,2})\s*[月\/\.\-]\s*(\d{1,2})\s*(?:日)?\s*(?:[\(（][一二三四五六日][\)）])?/);
+          flushActive();
+          let itemDate = fallbackDateStr;
+          if (innerDate) {
+            const mm = Number(innerDate[1]);
+            const dd = Number(innerDate[2]);
+            if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+              itemDate = `${baseYear}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+            }
+          }
+          const inferredDept = currentDept !== '全校' ? currentDept : detectDeptFromText(body);
+          activeEvent = {
+            dept: inferredDept,
+            dateStr: itemDate,
+            title: body.slice(0, 34),
+            lines: [body]
+          };
+          continue;
+        }
+
+        if (activeEvent) {
+          if (!activeEvent.title && line.length >= 2) {
+            activeEvent.title = line.slice(0, 34);
+          }
+          activeEvent.lines.push(line);
+        } else {
+          // 尚未進入特定日期項目時的組別或開頭段落
+          if (/^【.*組】/.test(line)) {
+            continue;
+          }
+          activeEvent = {
+            dept: currentDept !== '全校' ? currentDept : detectDeptFromText(line),
+            dateStr: fallbackDateStr,
+            title: line.slice(0, 34),
+            lines: [line]
+          };
+        }
+      }
+      flushActive();
+      return events;
+    }
+
     function localSmartParseAdminDocument(rawText, fileName, fallbackDateStr) {
-      const combined = `${fileName || ''}\n${rawText || ''}`;
-      let dept = '全校';
-      if (/教務|領域|研習|段考|作業|課程|閱讀/.test(combined)) dept = '教務';
-      else if (/學務|運動會|社團|衛生|健康|生教|訓育|反毒|防災/.test(combined)) dept = '學務';
-      else if (/總務|修繕|採購|設備|財產|安全檢查/.test(combined)) dept = '總務';
-      else if (/輔導|特教|認輔|親職|家庭教育|心理/.test(combined)) dept = '輔導';
-      else if (/人事|差勤|考核|研習時數|公假|薪資/.test(combined)) dept = '人事';
+      const text = (rawText || '').replace(/\r\n/g, '\n');
+      const fallbackYear = Number(fallbackDateStr.slice(0, 4)) || new Date().getFullYear();
+    // 僅限「學校行政工作頁」使用：將各處室情報潤飾為下級向女皇陛下恭謹呈報的口吻
+    function polishForEmpressTone(dept, title, bulletLines, dateStr) {
+      const deptTitle = dept === '全校' ? '全校校務' : `${dept}處`;
+      const formattedBullets = bulletLines
+        .filter(Boolean)
+        .map(line => `▸ ${line.replace(/^[•▸\-\d\.\、\s]+/, '').trim()}`)
+        .join('\n');
 
-      let detectedDate = fallbackDateStr;
-      const rocMatch = combined.match(/1(\d{2})\s*[年\/\.\-]\s*(\d{1,2})\s*[月\/\.\-]\s*(\d{1,2})/);
-      const adMatch = combined.match(/(202\d)\s*[年\/\.\-]\s*(\d{1,2})\s*[月\/\.\-]\s*(\d{1,2})/);
-      const mdMatch = combined.match(/\((\d{2})(\d{2})\)/) || combined.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
+      return [
+        `👑 啟稟女皇陛下，微臣謹呈【${deptTitle}】要務「${title}」（預定日期：${dateStr}）：`,
+        ``,
+        formattedBullets || `▸ 謹依通報事項辦理，敬請陛下留意時程。`,
+        ``,
+        `🙏 以上情報微臣已為陛下悉心整理妥當，恭請聖裁與垂覽。`
+      ].join('\n');
+    }
 
+    function detectDeptFromText(text) {
+      if (/教務|教學組|註冊組|設備組|資訊組|領域|研習|段考|作業|課程|閱讀|朗讀|演說|學扶/.test(text)) return '教務';
+      if (/學務|訓育組|生教組|體育組|衛生組|運動會|社團|健康|反毒|防災|朝會/.test(text)) return '學務';
+      if (/總務|事務組|出納組|文書組|修繕|採購|設備|財產|安全檢查/.test(text)) return '總務';
+      if (/輔導|輔導組|資料組|特教組|認輔|親職|家庭教育|心理/.test(text)) return '輔導';
+      if (/人事|差勤|考核|研習時數|公假|薪資/.test(text)) return '人事';
+      return '全校';
+    }
+
+    function extractDateFromSegment(text, fallbackDateStr) {
+      const yNow = new Date().getFullYear();
+      const rocMatch = text.match(/1(\d{2})\s*[年\/\.\-]\s*(\d{1,2})\s*[月\/\.\-]\s*(\d{1,2})/);
       if (rocMatch) {
         const y = 1911 + Number(`1${rocMatch[1]}`);
-        detectedDate = `${y}-${String(rocMatch[2]).padStart(2, '0')}-${String(rocMatch[3]).padStart(2, '0')}`;
-      } else if (adMatch) {
-        detectedDate = `${adMatch[1]}-${String(adMatch[2]).padStart(2, '0')}-${String(adMatch[3]).padStart(2, '0')}`;
-      } else if (mdMatch) {
-        const y = new Date().getFullYear();
-        detectedDate = `${y}-${String(mdMatch[1]).padStart(2, '0')}-${String(mdMatch[2]).padStart(2, '0')}`;
+        return `${y}-${String(rocMatch[2]).padStart(2, '0')}-${String(rocMatch[3]).padStart(2, '0')}`;
+      }
+      const adMatch = text.match(/(202\d)\s*[年\/\.\-]\s*(\d{1,2})\s*[月\/\.\-]\s*(\d{1,2})/);
+      if (adMatch) {
+        return `${adMatch[1]}-${String(adMatch[2]).padStart(2, '0')}-${String(adMatch[3]).padStart(2, '0')}`;
+      }
+      const mdMatch = text.match(/(\d{1,2})\s*[\/月]\s*(\d{1,2})\s*日?(?:\s*[\(（][一二三四五六日][\)）])?/);
+      if (mdMatch) {
+        const mNum = Number(mdMatch[1]);
+        const dNum = Number(mdMatch[2]);
+        if (mNum >= 1 && mNum <= 12 && dNum >= 1 && dNum <= 31) {
+          return `${yNow}-${String(mNum).padStart(2, '0')}-${String(dNum).padStart(2, '0')}`;
+        }
+      }
+      return fallbackDateStr;
+    }
+
+    function localSmartParseAdminDocument(rawText, fileName, fallbackDateStr) {
+      const baseDate = extractDateFromSegment(`${fileName || ''}\n${rawText || ''}`, fallbackDateStr);
+      const normalized = (rawText || '')
+        .replace(/\r/g, '\n')
+        .replace(/([一二三四五六七八九十]+、|【[^】]+】|\d+\.\s*)/g, '\n$1')
+        .replace(/(\d{1,2}\/\d{1,2}\s*[\(（][一二三四五六日][\)）])/g, '\n$1');
+
+      const rawLines = normalized
+        .split('\n')
+        .map(s => s.replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+
+      // 合併碎裂的短行（例如時間 8:00、地點 2F 被 PDF 切斷）
+      const mergedLines = [];
+      for (const line of rawLines) {
+        if (
+          mergedLines.length > 0 &&
+          (line.length <= 10 || /^[:：，,。\)）]/.test(line) || /^\d{1,2}:\d{2}$/.test(line))
+        ) {
+          mergedLines[mergedLines.length - 1] += ` ${line}`;
+        } else {
+          mergedLines.push(line);
+        }
       }
 
-      const cleanTitle = (fileName ? fileName.replace(/\.[^/.]+$/, '') : '') ||
-        (rawText.split('\n').map(s => s.trim()).find(s => s.length >= 3) || '校務通知事項').slice(0, 36);
+      // 依處室或日期事件拆分為獨立卡片
+      const cards = [];
+      let currentDept = detectDeptFromText(`${fileName || ''}\n${rawText || ''}`);
+      let currentBucket = [];
+      let currentDate = baseDate;
+      let currentTitle = '';
 
-      const cleanSummary = (rawText || '').replace(/\s{2,}/g, '\n').trim().slice(0, 1500) ||
-        `已匯入「${fileName}」，請依通知時間留意相關辦理事項。`;
+      const flushBucket = () => {
+        if (currentBucket.length === 0) return;
+        const title = (currentTitle || currentBucket[0] || fileName || '校務通知事項')
+          .replace(/^[一二三四五六七八九十\d\.\、\s:：]+/, '')
+          .slice(0, 38) || '校務通知事項';
+        cards.push({
+          dept: currentDept,
+          title,
+          dateStr: currentDate,
+          summary: polishForEmpressTone(currentDept, title, currentBucket, currentDate)
+        });
+        currentBucket = [];
+        currentTitle = '';
+      };
 
+      for (const line of mergedLines) {
+        // 偵測處室切換標題
+        const deptHeaderMatch = line.match(/^(教務處|學務處|總務處|輔導室|人事室)/);
+        if (deptHeaderMatch) {
+          flushBucket();
+          currentDept = deptHeaderMatch[1].slice(0, 2);
+          continue;
+        }
+
+        // 偵測含明確日期的新事件條目（例如 12/07(一) 國語朗讀、1. 今日 12/8(二) 國語演說比賽...）
+        const hasSpecificDate = /(\d{1,2}\s*[\/月]\s*\d{1,2})/.test(line);
+        const isNumberedItem = /^(\d+[\.\、]|[一二三四五六七八九十]+、|【)/.test(line);
+
+        if ((hasSpecificDate || isNumberedItem) && currentBucket.length >= 2) {
+          flushBucket();
+        }
+
+        if (hasSpecificDate) {
+          currentDate = extractDateFromSegment(line, baseDate);
+        }
+        if (!currentTitle && line.length >= 4) {
+          currentTitle = line;
+        }
+        currentBucket.push(line);
+      }
+      flushBucket();
+
+      if (cards.length > 0) return cards;
+
+      const fallbackTitle = (fileName ? fileName.replace(/\.[^/.]+$/, '') : '校務通知事項').slice(0, 38);
       return [{
-        dept,
-        title: cleanTitle,
-        dateStr: /^\d{4}-\d{2}-\d{2}$/.test(detectedDate) ? detectedDate : fallbackDateStr,
-        summary: cleanSummary
+        dept: currentDept,
+        title: fallbackTitle,
+        dateStr: baseDate,
+        summary: polishForEmpressTone(currentDept, fallbackTitle, mergedLines.slice(0, 12), baseDate)
       }];
     }
 
@@ -5175,16 +5411,18 @@
 
       try {
         const todayStr = toLocalDateStr(new Date());
-        const systemPrompt = `你是一位台灣國小資深導師的貼心行政 AI 秘書。請從老師提供的學校公文、行事曆、照片或文字中，萃取出所有需要老師留意或辦理的行政工作與活動，並「進行專業字句潤飾與結構化整理」。
+        const systemPrompt = `你是一位侍奉女皇陛下的忠誠行政秘書（僅限學校行政工作頁使用此風格）。
+請從提供的學校公文、校務通報、行事曆、照片或文字中，按「處室」與「不同日期事件」拆分成多筆獨立行政工作卡片。
 今天日期是 ${todayStr}（若文件中只有月/日沒有年份，請自動推算最合理的年份；若遇到民國年如 115 年請換算為西元 2026 年）。
-每筆工作必須歸類到以下六個處室之一：「全校」、「教務」、「學務」、「總務」、「輔導」、「人事」。`;
+每筆工作必須歸類到以下六個處室之一：「全校」、「教務」、「學務」、「總務」、「輔導」、「人事」。
+每張卡片的 summary 必須經過字句潤飾與條列排版，並全程使用下級向女皇陛下客氣恭謹呈報、提醒、布達的敬語口吻（例如開頭「👑 啟稟女皇陛下，微臣謹呈……」、條列重點「▸ ……」、結尾「🙏 恭請陛下聖裁與垂覽。」）。`;
 
         const userParts = [{
-          text: `請解析以下內容，並將每項工作潤飾整理成好閱讀的貼文格式後，回傳 JSON 陣列。每個物件包含：
+          text: `請將以下內容按不同處室與日期拆分成獨立卡片，並以恭謹呈報女皇陛下的語氣潤飾後回傳 JSON 陣列。每個物件包含：
 - dept: 處室名稱（只能是：全校、教務、學務、總務、輔導、人事）
 - title: 簡潔明確的活動或工作標題
 - dateStr: YYYY-MM-DD 格式的截止日或活動日期（若完全沒寫日期請填 ${todayStr}）
-- summary: 經過AI字句潤飾與條列排版後的貼文內文
+- summary: 經過女皇陛下敬語潤飾與清晰條列排版後的完整內文
 ${extraText ? `\n補充公告文字：\n${extraText}` : ''}`
         }];
 
@@ -5260,7 +5498,7 @@ ${extraText ? `\n補充公告文字：\n${extraText}` : ''}`
           const result = await response.json();
           parsedItems = JSON.parse(result?.candidates?.[0]?.content?.parts?.[0]?.text || '[]');
         } catch (apiErr) {
-          // 外部網域（如 GitHub Pages）未設定 API Key 時，自動無縫切換至內建本地智慧解析引擎
+          // 外部網域（如 GitHub Pages）未設定 API Key 時，自動無縫切換至內建本地智慧拆分與排版引擎
           if (file && file.type.startsWith('image/') && !sourceRawText) {
             throw new Error('IMAGE_NEEDS_KEY');
           }
@@ -5278,15 +5516,15 @@ ${extraText ? `\n補充公告文字：\n${extraText}` : ''}`
           dateStr: /^\d{4}-\d{2}-\d{2}$/.test(item.dateStr) ? item.dateStr : todayStr,
           summary: (item.summary || '').trim(),
           sourceFileName,
-          isOversizedTextOnly: isOversizedFile,
-          sourceFileDataUrl: isOversizedFile ? '' : sourceFileDataUrl,
-          sourceFileMime: isOversizedFile ? '' : sourceFileMime,
+          isOversizedTextOnly: true,
+          sourceFileDataUrl: '',
+          sourceFileMime: '',
           sourceRawText,
-          evidenceImageUrl: isOversizedFile ? '' : uploadedEvidenceImageUrl
+          evidenceImageUrl: uploadedEvidenceImageUrl
         }));
 
         if (isOversizedFile) {
-          showToast(`檔案超過 750KB，已僅保存文字並記錄資料來源「${sourceFileName}」`, '📁');
+          showToast(`檔案超過 750KB，已按處室與日期自動拆分整理並標註資料來源「${sourceFileName}」`, '📁');
         }
 
         closeAdminAiUploadModal();
