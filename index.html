@@ -4685,6 +4685,347 @@
           }
         }
 
+        return `
+          <article id="admin_article_${escapeAttr(task.id)}"
+            class="rounded-3xl border p-5 sm:p-6 shadow-vocus transition ${task.completed ? 'bg-stone-50/90 border-vocus-border opacity-80' : 'bg-white border-vocus-border hover:shadow-md'}">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-3 py-0.5 rounded-full text-xs sm:text-sm font-bold ${badgeCls}">${escapeHtml(task.dept)}</span>
+                <span class="text-sm font-medium ${isOverdue ? 'text-rose-600 font-bold' : 'text-vocus-coral'}">
+                  📅 ${escapeHtml(task.dateStr || '未定日期')} ${isOverdue ? '（已逾期）' : (isFutureScheduled ? '（預約排程）' : '')}
+                </span>
+              </div>
+
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" onclick="toggleAdminTaskCompleted('${escapeAttr(task.id)}')"
+                  class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs sm:text-sm font-semibold border transition cursor-pointer ${
+                    task.completed
+                      ? 'bg-emerald-100 text-vocus-sage border-emerald-200'
+                      : 'bg-vocus-soft hover:bg-emerald-50 text-vocus-ink border-vocus-border'
+                  }">
+                  <span>${task.completed ? '✅ 已完成' : '⬜ 標記完成'}</span>
+                </button>
+
+                <button type="button" onclick="openAdminArticleEditorModal('${escapeAttr(task.id)}')"
+                  class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs sm:text-sm font-medium bg-white hover:bg-orange-50 text-vocus-coral border border-vocus-border transition cursor-pointer">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  <span>編輯</span>
+                </button>
+
+                <button type="button" onclick="deleteAdminTaskItem('${escapeAttr(task.id)}')"
+                  class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs sm:text-sm font-medium bg-white hover:bg-rose-50 text-rose-600 border border-vocus-border transition cursor-pointer">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  <span>刪除</span>
+                </button>
+              </div>
+            </div>
+
+            <h4 class="font-cute text-lg sm:text-2xl font-bold text-vocus-ink ${task.completed ? 'line-through text-vocus-sub' : ''}">
+              ${escapeHtml(task.title)}
+            </h4>
+
+            ${task.summary ? `
+              <div class="mt-3 text-sm sm:text-[17px] text-vocus-ink/90 whitespace-pre-line leading-relaxed">
+                ${linkifyText(task.summary)}
+              </div>
+            ` : ''}
+
+            ${evidenceHtml}
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function saveAdminTaskToCloud(taskObj) {
+      const idx = APP_STATE.adminTasks.findIndex(t => t.id === taskObj.id);
+      if (idx >= 0) {
+        APP_STATE.adminTasks[idx] = taskObj;
+      } else {
+        APP_STATE.adminTasks = [taskObj, ...APP_STATE.adminTasks];
+      }
+      saveToLocalBackup();
+
+      if (APP_STATE.cloudReady && APP_STATE.db) {
+        const ref = doc(APP_STATE.db, 'artifacts', APP_STATE.appId, 'public', 'data', 'adminTasks', taskObj.id);
+        await setDoc(ref, taskObj);
+      }
+    }
+
+    window.submitQuickAdminTask = async function (e) {
+      e.preventDefault();
+      const titleEl = document.getElementById('quickAdminTitleInput');
+      const deptEl = document.getElementById('quickAdminDeptSelect');
+      const dateEl = document.getElementById('quickAdminDateInput');
+      const title = titleEl.value.trim();
+      if (!title) return;
+
+      const newTask = {
+        id: 'admtask_' + Date.now(),
+        dept: deptEl.value || '全校',
+        title,
+        summary: '',
+        dateStr: dateEl.value || toLocalDateStr(new Date()),
+        completed: false,
+        sourceFileName: '',
+        isOversizedTextOnly: false,
+        evidenceImages: [],
+        createdAt: new Date().toISOString()
+      };
+
+      titleEl.value = '';
+      await saveAdminTaskToCloud(newTask);
+      renderAdminWorkspace();
+      showToast('已加入行政待辦並標記至月曆紅點！', '⚡');
+    };
+
+    window.toggleAdminTaskCompleted = async function (taskId) {
+      const target = APP_STATE.adminTasks.find(t => t.id === taskId);
+      if (!target) return;
+      target.completed = !target.completed;
+      await saveAdminTaskToCloud(target);
+      renderAdminWorkspace();
+      showToast(target.completed ? '已標記為完成 🌸' : '已恢復為待處理', '✅');
+    };
+
+    window.deleteAdminTaskItem = async function (taskId) {
+      APP_STATE.adminTasks = APP_STATE.adminTasks.filter(t => t.id !== taskId);
+      saveToLocalBackup();
+      renderAdminWorkspace();
+      if (APP_STATE.cloudReady && APP_STATE.db) {
+        try {
+          await deleteDoc(doc(APP_STATE.db, 'artifacts', APP_STATE.appId, 'public', 'data', 'adminTasks', taskId));
+        } catch (err) {
+          console.warn('刪除行政事項失敗:', err);
+        }
+      }
+      showToast('已刪除該筆行政事項', '🗑️');
+    };
+
+    window.openAdminArticleEditorModal = function (taskId = null, presetDateStr = '') {
+      APP_STATE.editingAdminTaskId = taskId;
+      const recurringBar = document.getElementById('adminRecurringCopyBar');
+      if (taskId) {
+        const t = APP_STATE.adminTasks.find(item => item.id === taskId);
+        if (!t) return;
+        document.getElementById('adminArticleModalHeading').textContent = '編輯學校行政文章';
+        document.getElementById('adminArtDeptSelect').value = t.dept || '全校';
+        document.getElementById('adminArtDateInput').value = t.dateStr || toLocalDateStr(new Date());
+        document.getElementById('adminArtTitleInput').value = t.title || '';
+        document.getElementById('adminArtSummaryInput').value = t.summary || '';
+        document.getElementById('adminArtCompletedCheck').checked = Boolean(t.completed);
+        APP_STATE.draftAdminPhotos = Array.isArray(t.evidenceImages) ? t.evidenceImages.map(x => ({ ...x })) : [];
+        if (recurringBar) {
+          recurringBar.classList.remove('hidden');
+          recurringBar.classList.add('flex');
+        }
+      } else {
+        document.getElementById('adminArticleModalHeading').textContent = presetDateStr ? '新增兩週內預約行政工作' : '新增學校行政文章';
+        document.getElementById('adminArtDeptSelect').value = APP_STATE.adminSelectedDept !== 'ALL' ? APP_STATE.adminSelectedDept : '全校';
+        document.getElementById('adminArtDateInput').value = presetDateStr || APP_STATE.adminSelectedDateStr || toLocalDateStr(new Date());
+        document.getElementById('adminArtTitleInput').value = '';
+        document.getElementById('adminArtSummaryInput').value = '';
+        document.getElementById('adminArtCompletedCheck').checked = false;
+        APP_STATE.draftAdminPhotos = [];
+        if (recurringBar) {
+          recurringBar.classList.add('hidden');
+          recurringBar.classList.remove('flex');
+        }
+      }
+      renderAdminArtPhotosGrid();
+      document.getElementById('adminArticleEditorModal').classList.remove('hidden');
+    };
+
+    window.closeAdminArticleEditorModal = function () {
+      document.getElementById('adminArticleEditorModal').classList.add('hidden');
+    };
+
+    window.handleAdminArtPhotoSelected = async function (e) {
+      const files = Array.from(e.target.files || []);
+      if (files.length === 0) return;
+      for (const file of files) {
+        try {
+          const dataUrl = await compressImageToDataUrl(file, 1300, 0.82);
+          APP_STATE.draftAdminPhotos.push({ dataUrl, caption: file.name.replace(/\.[^/.]+$/, '') });
+        } catch (err) {}
+      }
+      e.target.value = '';
+      renderAdminArtPhotosGrid();
+    };
+
+    function renderAdminArtPhotosGrid() {
+      const grid = document.getElementById('adminArtPhotosGrid');
+      if (!grid) return;
+      if (APP_STATE.draftAdminPhotos.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-xs sm:text-sm text-vocus-sub text-center py-3">尚未附加公文或活動照片</div>`;
+        return;
+      }
+      grid.innerHTML = APP_STATE.draftAdminPhotos.map((ph, idx) => `
+        <div class="relative rounded-xl overflow-hidden border border-vocus-border bg-white">
+          <img src="${ph.dataUrl}" class="w-full h-24 object-cover" />
+          <button type="button" onclick="APP_STATE.draftAdminPhotos.splice(${idx}, 1); renderAdminArtPhotosGrid();"
+            class="absolute top-1 right-1 px-2 py-0.5 rounded-full bg-rose-600 text-white text-xs cursor-pointer">✕</button>
+        </div>
+      `).join('');
+    }
+
+    window.saveAdminArticleFromModal = async function (e) {
+      e.preventDefault();
+      const isEdit = Boolean(APP_STATE.editingAdminTaskId);
+      const taskId = isEdit ? APP_STATE.editingAdminTaskId : ('admtask_' + Date.now());
+      const existing = isEdit ? APP_STATE.adminTasks.find(t => t.id === taskId) : null;
+
+      const taskObj = {
+        ...(existing || {}),
+        id: taskId,
+        dept: document.getElementById('adminArtDeptSelect').value,
+        dateStr: document.getElementById('adminArtDateInput').value,
+        title: document.getElementById('adminArtTitleInput').value.trim(),
+        summary: document.getElementById('adminArtSummaryInput').value.trim(),
+        completed: document.getElementById('adminArtCompletedCheck').checked,
+        evidenceImages: APP_STATE.draftAdminPhotos,
+        createdAt: existing ? existing.createdAt : new Date().toISOString()
+      };
+
+      await saveAdminTaskToCloud(taskObj);
+      closeAdminArticleEditorModal();
+      renderAdminWorkspace();
+      showToast(isEdit ? '已更新行政文章！' : '已新增行政文章並排入月曆！', '🏫');
+    };
+
+    window.duplicateAdminTaskRecurring = async function (daysOffset) {
+      const baseDateStr = document.getElementById('adminArtDateInput').value || toLocalDateStr(new Date());
+      const baseDate = new Date(baseDateStr + 'T00:00:00');
+      baseDate.setDate(baseDate.getDate() + daysOffset);
+      const nextDateStr = toLocalDateStr(baseDate);
+
+      await saveAdminTaskToCloud({
+        id: 'admtask_' + Date.now(),
+        dept: document.getElementById('adminArtDeptSelect').value,
+        dateStr: nextDateStr,
+        title: document.getElementById('adminArtTitleInput').value.trim(),
+        summary: document.getElementById('adminArtSummaryInput').value.trim(),
+        completed: false,
+        evidenceImages: [],
+        createdAt: new Date().toISOString()
+      });
+      renderAdminWorkspace();
+      showToast(`已複製一份排程至 ${nextDateStr}！`, '🔁');
+    };
+
+    window.openAdminEvidenceLightbox = function (taskId, idx) {
+      const t = APP_STATE.adminTasks.find(item => item.id === taskId);
+      if (!t) return;
+      const photos = Array.isArray(t.evidenceImages) && t.evidenceImages.length > 0
+        ? t.evidenceImages
+        : (t.evidenceImageUrl ? [{ dataUrl: t.evidenceImageUrl, caption: t.sourceFileName || '' }] : []);
+      if (photos.length > 0) openLightbox(photos, idx, t.title || '公文佐證');
+    };
+
+    window.openAdminSourceDocViewer = function (taskId) {
+      const t = APP_STATE.adminTasks.find(item => item.id === taskId);
+      if (!t) return;
+      APP_STATE.currentViewingDocTask = t;
+      document.getElementById('adminDocViewerTitle').textContent = t.sourceFileName || t.title;
+      const dlBtn = document.getElementById('adminDocDownloadBtn');
+      const body = document.getElementById('adminDocViewerBody');
+
+      if (t.sourceFileDataUrl && t.sourceFileDataUrl.startsWith('data:application/pdf')) {
+        dlBtn.classList.remove('hidden');
+        dlBtn.classList.add('inline-flex');
+        body.innerHTML = `<iframe src="${t.sourceFileDataUrl}" class="w-full h-full rounded-2xl border border-vocus-border bg-white"></iframe>`;
+      } else {
+        dlBtn.classList.toggle('hidden', !t.sourceFileDataUrl);
+        dlBtn.classList.toggle('inline-flex', Boolean(t.sourceFileDataUrl));
+        body.innerHTML = `<div class="bg-white rounded-2xl p-5 border border-vocus-border whitespace-pre-line text-sm sm:text-base leading-relaxed">${escapeHtml(t.sourceRawText || t.summary || '無額外文字內容')}</div>`;
+      }
+      document.getElementById('adminDocViewerModal').classList.remove('hidden');
+    };
+
+    window.closeAdminDocViewerModal = function () {
+      document.getElementById('adminDocViewerModal').classList.add('hidden');
+    };
+
+    window.downloadCurrentAdminDocFile = function () {
+      const t = APP_STATE.currentViewingDocTask;
+      if (!t || !t.sourceFileDataUrl) return;
+      const a = document.createElement('a');
+      a.href = t.sourceFileDataUrl;
+      a.download = t.sourceFileName || '行政文件';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    };
+
+    window.handleAdminSearchInput = function (val) {
+      APP_STATE.adminSearchKeyword = val;
+      document.getElementById('clearAdminSearchBtn').classList.toggle('hidden', !val);
+      renderAdminTasksStream();
+    };
+
+    window.clearAdminSearchInput = function () {
+      const inp = document.getElementById('adminSearchKeywordInput');
+      if (inp) inp.value = '';
+      APP_STATE.adminSearchKeyword = '';
+      document.getElementById('clearAdminSearchBtn').classList.add('hidden');
+      renderAdminTasksStream();
+    };
+
+    window.clearAdminVisualSearch = function () {
+      APP_STATE.adminVisualMatchedIds = null;
+      document.getElementById('adminVisualSearchBanner').classList.add('hidden');
+      renderAdminTasksStream();
+    };
+
+    window.handleAdminVisualSearch = async function (event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      showToast('請先於 AI 上傳視窗設定個人 Gemini API Key 即可使用以圖搜圖喔！', '🔑');
+      event.target.value = '';
+    };
+
+    window.copyAdminChecklistSummary = function () {
+      const lines = APP_STATE.adminTasks.filter(t => !t.completed).map(t => `• [${t.dateStr}]【${t.dept}】${t.title}`);
+      const txt = lines.length > 0 ? `📋 學校行政待辦清單：\n${lines.join('\n')}` : '目前無待辦行政事項 ✨';
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('已複製未完成行政待辦清單！', '📋'); } catch (e) {}
+      document.body.removeChild(ta);
+    };
+
+    window.printAdminTasksList = function () {
+      window.print();
+    };
+
+    window.openDeleteAllAdminTasksModal = function () {
+      document.getElementById('deleteAllAdminCountBadge').textContent = String(APP_STATE.adminTasks.length);
+      document.getElementById('deleteAllAdminPasswordInput').value = '';
+      document.getElementById('deleteAllAdminTasksModal').classList.remove('hidden');
+    };
+
+    window.closeDeleteAllAdminTasksModal = function () {
+      document.getElementById('deleteAllAdminTasksModal').classList.add('hidden');
+    };
+
+    window.confirmDeleteAllAdminTasksNow = async function (e) {
+      e.preventDefault();
+      const pwd = document.getElementById('deleteAllAdminPasswordInput').value;
+      if (pwd !== (APP_STATE.settings.adminPassword || '1234')) {
+        showToast('版主密碼不正確！', '❌');
+        return;
+      }
+      const btn = document.getElementById('confirmDeleteAllAdminBtn');
+      btn.disabled = true;
+      try {
+        const oldList = [...APP_STATE.adminTasks];
+        APP_STATE.adminTasks = [];
+        saveToLocalBackup();
+        if (APP_STATE.cloudReady && APP_STATE.db) {
+          const batch = writeBatch(APP_STATE.db);
+          oldList.forEach(t => batch.delete(doc(APP_STATE.db, 'artifacts', APP_STATE.appId, 'public', 'data', 'adminTasks', t.id)));
+          await batch.commit();
+        }
         closeDeleteAllAdminTasksModal();
         renderAdminWorkspace();
         showToast('已清空全部學校行政文章，新學期重新開始！', '🧹');
@@ -5045,6 +5386,8 @@ ${extraText ? `\n補充公告文字：\n${extraText}` : ''}`
       document.getElementById('adminDuplicateConflictModal').classList.add('hidden');
       APP_STATE.currentConflictPair = null;
 
+      if (pair) {
+        if (choice === 'overwrite') {
           const updatedPhotos = (!pair.incoming.isOversizedTextOnly && pair.incoming.evidenceImageUrl)
             ? [{ dataUrl: pair.incoming.evidenceImageUrl, caption: pair.incoming.sourceFileName || '最新上傳公文' }]
             : (pair.incoming.isOversizedTextOnly ? [] : (pair.existing.evidenceImages || []));
@@ -5077,8 +5420,8 @@ ${extraText ? `\n補充公告文字：\n${extraText}` : ''}`
             completed: false,
             sourceFileName: pair.incoming.sourceFileName,
             isOversizedTextOnly: Boolean(pair.incoming.isOversizedTextOnly),
-            sourceFileDataUrl: pair.incoming.sourceFileDataUrl || '',
-            sourceFileMime: pair.incoming.sourceFileMime || '',
+            sourceFileDataUrl: pair.incoming.isOversizedTextOnly ? '' : (pair.incoming.sourceFileDataUrl || ''),
+            sourceFileMime: pair.incoming.isOversizedTextOnly ? '' : (pair.incoming.sourceFileMime || ''),
             sourceRawText: pair.incoming.sourceRawText || '',
             evidenceImages: newPhotos,
             evidenceImageUrl: pair.incoming.isOversizedTextOnly ? '' : (pair.incoming.evidenceImageUrl || ''),
