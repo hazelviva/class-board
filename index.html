@@ -5161,7 +5161,7 @@
     function formatCleanAdminSummary(dept, title, bulletLines, dateStr) {
       const deptTitle = dept === '全校' ? '全校校務' : `${dept}處`;
       const cleanedBullets = bulletLines
-        .map(line => line.replace(/^[•▸\-\d\.\、\s]+/, '').trim())
+        .map(line => line.replace(/^[•▸\-\s]+/, '').trim())
         .filter(line => line && line.length > 1 && !/^\/\d{1,2}$/.test(line));
 
       const formattedBullets = cleanedBullets
@@ -5176,30 +5176,48 @@
     }
 
     function detectDeptFromText(text) {
-      if (/教務處|教學組|註冊組|設備組|資訊組|領域|研習|段考|作業|課程|閱讀|朗讀|演說|學扶/.test(text)) return '教務';
-      if (/學務處|學務主任|健康中心|訓育組|生教組|體育組|衛生組|運動會|社團|流感|反毒|防災|朝會/.test(text)) return '學務';
+      if (/教務處|教學組|註冊組|設備組|資訊組|領域|研習|段考|課程|閱讀|朗讀|演說|學扶|代課老師/.test(text)) return '教務';
+      if (/學務處|學務主任|健康中心|訓育組|生教組|體育組|衛生組|運動會|社團|流感|克流感|抗病毒|返校標準|反毒|防災|朝會/.test(text)) return '學務';
       if (/總務處|事務組|出納組|文書組|樓梯扶手|修繕|採購|設備|財產|安全檢查/.test(text)) return '總務';
-      if (/輔導處|輔導室|輔導組|資料組|特教組|性影像|性別暴力|認輔|親職|家庭教育|心理/.test(text)) return '輔導';
+      if (/輔導處|輔導室|輔導組|資料組|特教組|性影像|性別暴力|三不一要|認輔|親職|家庭教育|心理/.test(text)) return '輔導';
       if (/人事室|文康活動|慶生禮金|差勤|考核|研習時數|公假|薪資/.test(text)) return '人事';
       return '全校';
     }
 
-    function extractDateFromSegment(text, fallbackDateStr) {
+    function extractDateFromSegment(text, fallbackDateStr, ignorePastReference = true) {
       const yNow = new Date().getFullYear();
-      // 先修補跨行斷裂的日期（例如 "12 / 31" 或 "12\n/31"）
-      const repaired = (text || '').replace(/(\d{1,3})\s*\/\s*(\d{1,2})/g, '$1/$2');
+      let cleaned = (text || '')
+        .replace(/(\d{1,3})\s*\/\s*(\d{1,2})/g, '$1/$2');
 
-      const rocMatch = repaired.match(/1(\d{2})\/(\d{1,2})\/(\d{1,2})/);
-      if (rocMatch) {
-        const y = 1911 + Number(`1${rocMatch[1]}`);
-        const m = Number(rocMatch[2]);
-        const d = Number(rocMatch[3]);
+      // 過濾「針對 10/15 公告…」、「業於 115.11.30 簽奉核准」等過去背景引用日期，避免誤判成活動截止日
+      if (ignorePastReference) {
+        cleaned = cleaned
+          .replace(/針對\s*\d{1,2}\/\d{1,2}\s*公告/g, '')
+          .replace(/業於\s*1\d{2}[\.\/]\d{1,2}[\.\/]\d{1,2}\s*簽奉核准/g, '');
+      }
+
+      // 優先抓取民國年月日（如 116年1月1日、116/03/01、115/12/08）
+      const rocFull = cleaned.match(/1(\d{2})\s*[年\/]\s*(\d{1,2})\s*[月\/]\s*(\d{1,2})\s*日?/);
+      if (rocFull) {
+        const y = 1911 + Number(`1${rocFull[1]}`);
+        const m = Number(rocFull[2]);
+        const d = Number(rocFull[3]);
         if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
           return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         }
       }
 
-      const adMatch = repaired.match(/(202\d)\/(\d{1,2})\/(\d{1,2})/);
+      // 民國年月（如 116年3月、116年1月份）
+      const rocYm = cleaned.match(/1(\d{2})\s*年\s*(1[0-2]|0?[1-9])\s*月/);
+      if (rocYm) {
+        const y = 1911 + Number(`1${rocYm[1]}`);
+        const m = Number(rocYm[2]);
+        if (m >= 1 && m <= 12) {
+          return `${y}-${String(m).padStart(2, '0')}-01`;
+        }
+      }
+
+      const adMatch = cleaned.match(/(202\d)[\/\-](\d{1,2})[\/\-](\d{1,2})/);
       if (adMatch) {
         const m = Number(adMatch[2]);
         const d = Number(adMatch[3]);
@@ -5208,8 +5226,17 @@
         }
       }
 
-      // 必須同時具備「完整月份(1~12)」與「日期(1~31)」，避免抓到殘缺的 "/31"
-      const mdMatch = repaired.match(/(?:^|[^\d\/])(1[0-2]|0?[1-9])\s*[\/月]\s*(3[01]|[12]\d|0?[1-9])(?:\s*日)?(?:\s*[\(（][一二三四五六日][\)）])?(?!\d)/);
+      // 優先抓「提早於 12/17 前」、「12/31前」、「今日 12/8」、「本週四(12/10)」等明確期限或活動日
+      const deadlineMatch = cleaned.match(/(?:提早於|於|今日|本週[一二三四五六日]\s*[\(（]?)\s*(1[0-2]|0?[1-9])\s*[\/月]\s*(3[01]|[12]\d|0?[1-9])(?:\s*日)?/);
+      if (deadlineMatch) {
+        const mNum = Number(deadlineMatch[1]);
+        const dNum = Number(deadlineMatch[2]);
+        if (mNum >= 1 && mNum <= 12 && dNum >= 1 && dNum <= 31) {
+          return `${yNow}-${String(mNum).padStart(2, '0')}-${String(dNum).padStart(2, '0')}`;
+        }
+      }
+
+      const mdMatch = cleaned.match(/(?:^|[^\d\/\.])(1[0-2]|0?[1-9])\s*[\/月]\s*(3[01]|[12]\d|0?[1-9])(?:\s*日)?(?:\s*[\(（][一二三四五六日][\)）])?(?!\d)/);
       if (mdMatch) {
         const mNum = Number(mdMatch[1]);
         const dNum = Number(mdMatch[2]);
@@ -5220,104 +5247,140 @@
       return fallbackDateStr;
     }
 
+    function polishAdminSentence(raw) {
+      return (raw || '')
+        .replace(/\s+/g, ' ')
+        .replace(/\s+([，。、：；！？\)）])/g, '$1')
+        .replace(/([\(（])\s+/g, '$1')
+        .trim();
+    }
+
     function localSmartParseAdminDocument(rawText, fileName, fallbackDateStr) {
-      // 1. 先修補跨行斷裂的月/日與編號
+      // 1. 先修補跨行斷裂的日期與編號，並抓取整份通報的主發布日期（例如 115/12/08 -> 2026-12-08）
       const preCleaned = (rawText || '')
         .replace(/\r/g, '\n')
         .replace(/(\d{1,3})\s*\n\s*\/\s*(\d{1,2})/g, '$1/$2')
         .replace(/(\d{1,3})\s*\/\s*(\d{1,2})/g, '$1/$2');
 
-      const baseDate = extractDateFromSegment(`${fileName || ''}\n${preCleaned}`, fallbackDateStr);
+      const headerChunk = `${fileName || ''}\n${preCleaned.slice(0, 260)}`;
+      const docBaseDate = extractDateFromSegment(headerChunk, fallbackDateStr, false);
 
-      // 2. 依「處室／組別大標題」切分區塊，確保教務、學務、總務、輔導、人事各自獨立成卡
-      const sectionSplitRegex = /(?=(?:教務處|學務處|總務處|輔導處|輔導室|人事室|會計室|一、【教學組】|一、【健康中心】|二、【學務主任】|一、【事務組】|一、【輔導組】|116年度文康活動))/g;
-      const rawSections = preCleaned.split(sectionSplitRegex).map(s => s.trim()).filter(Boolean);
+      // 2. 移除頁面最上方「重要行事：12/07(一) 國語朗讀...」總表目錄區塊（避免與下方詳細說明重複產生兩次）
+      const bodyWithoutToc = preCleaned.replace(/重要行事[:：]\s*(?:\d{1,2}\/\d{1,2}\s*[\(（][一二三四五六日][\)）][^\n]*\n?){2,}/g, '\n');
+
+      // 3. 依照真正的「處室／組別／大項標題」切出完整主題區塊（不因細項問題 1~16 切碎）
+      const majorSectionRegex = /(?=(?:[一二三四五六七八九十]+、【[^】]+】|（[一二三四五六七八九十]+）(?:文康活動|慶生禮金)|教務處\s*重要行事|學務處\s*重要行事|總務處\s*重要行事|輔導處\s*重要行事|人事室\s*重要行事|會計室\s*重要行事))/g;
+      const majorBlocks = bodyWithoutToc.split(majorSectionRegex).map(b => b.trim()).filter(Boolean);
 
       const cards = [];
-      let inheritedDept = detectDeptFromText(`${fileName || ''}\n${preCleaned}`);
+      let currentDept = detectDeptFromText(headerChunk);
 
-      for (const sec of rawSections) {
-        // 偵測此區塊所屬處室
-        const detected = detectDeptFromText(sec);
-        if (detected !== '全校' || /^(教務處|學務處|總務處|輔導處|輔導室|人事室)/.test(sec)) {
-          inheritedDept = detected;
-        }
+      for (const block of majorBlocks) {
+        // 偵測區塊處室（注意：排除「簽會會計室人事室」這種公文流程內文誤觸發處室切換）
+        const blockHead = block.slice(0, 80);
+        if (/【教學組】|教務處/.test(blockHead)) currentDept = '教務';
+        else if (/【健康中心】|【學務主任】|學務處/.test(blockHead)) currentDept = '學務';
+        else if (/【事務組】|總務處/.test(blockHead)) currentDept = '總務';
+        else if (/【輔導組】|輔導處|輔導室/.test(blockHead)) currentDept = '輔導';
+        else if (/文康活動|慶生禮金|人事室/.test(blockHead)) currentDept = '人事';
 
-        // 過濾掉單獨一行的處室標籤與純 URL 雜訊，並合併碎裂短行
-        const lines = sec
-          .replace(/([一二三四五六七八九十]+、|【[^】]+】|(?<!\d)\d+\.\s+)/g, '\n$1')
+        // 整理區塊內文行，過濾孤立處室標籤與目錄雜訊
+        const rawLines = block
+          .replace(/(?<!\d)(\d{1,2}\.\s+)/g, '\n$1')
           .split('\n')
-          .map(s => s.replace(/\s+/g, ' ').trim())
-          .filter(line => line && !/^(教務處|學務處|總務處|輔導處|輔導室|人事室|會計室|重要行事[:：]?)$/.test(line));
+          .map(l => polishAdminSentence(l))
+          .filter(l => l && !/^(教務處|學務處|總務處|輔導處|輔導室|人事室|會計室|重要行事[:：]?|類型|片長|普遍級|。|、|「)$/.test(l));
 
-        if (lines.length === 0) continue;
+        if (rawLines.length === 0) continue;
 
-        const mergedLines = [];
-        for (const line of lines) {
-          if (
-            mergedLines.length > 0 &&
-            (line.length <= 8 || /^[:：，,。\)）]/.test(line) || /^\d{1,2}:\d{2}$/.test(line))
-          ) {
-            mergedLines[mergedLines.length - 1] += ` ${line}`;
+        // 合併被表格斷開的殘句（例如行尾只有 "2." 或 "例:"）
+        const lines = [];
+        for (const l of rawLines) {
+          if (lines.length > 0 && (/^(例[:：]|or|或|fr|\d{1,2}:\d{2})$/i.test(l) || l.length <= 5)) {
+            lines[lines.length - 1] = polishAdminSentence(`${lines[lines.length - 1]} ${l}`);
           } else {
-            mergedLines.push(line);
+            lines.push(l);
           }
         }
 
-        // 在同一處室區塊內，若有不同明確截止／活動日期的子項目，再細分為獨立卡片
-        let subBucket = [];
-        let subDate = extractDateFromSegment(mergedLines.slice(0, 3).join(' '), baseDate);
-        let subTitle = '';
+        // 若是「教學組」這類包含多個不同日期工作的區塊，依編號項目（1. 2. 3. 4. 5.）各自拆成獨立卡片
+        const isMultiEventScheduleBlock = /【教學組】/.test(blockHead);
 
-        const flushSub = () => {
-          if (subBucket.length === 0) return;
-          // 過濾純連結或不完整殘句作為標題
-          const cleanCandidate = (subTitle || subBucket[0] || '')
-            .replace(/https?:\/\/\S+/g, '')
-            .replace(/^[一二三四五六七八九十\d\.\、\s:：\(\)（）]+/, '')
-            .trim();
-          const finalTitle = (cleanCandidate.length >= 3 ? cleanCandidate : `${inheritedDept}處工作事項`).slice(0, 36);
+        if (isMultiEventScheduleBlock) {
+          let itemLines = [];
+          const flushTeachingItem = () => {
+            if (itemLines.length === 0) return;
+            const joined = itemLines.join(' ');
+            const itemDate = extractDateFromSegment(joined, docBaseDate, true);
+            const cleanTitle = itemLines[0]
+              .replace(/^[一二三四五六七八九十]+、【[^】]+】[:：]?\s*/, '')
+              .replace(/^\d+[\.\、]\s*/, '')
+              .replace(/https?:\/\/\S+/g, '')
+              .trim()
+              .slice(0, 38) || '教學組工作事項';
+
+            cards.push({
+              dept: '教務',
+              title: cleanTitle,
+              dateStr: itemDate,
+              summary: formatCleanAdminSummary('教務', cleanTitle, itemLines, itemDate)
+            });
+            itemLines = [];
+          };
+
+          for (const line of lines) {
+            if (/^[一二三四五六七八九十]+、【教學組】/.test(line)) continue;
+            if (/^\d+[\.\、]\s*/.test(line) && itemLines.length > 0) {
+              flushTeachingItem();
+            }
+            itemLines.push(line);
+          }
+          flushTeachingItem();
+        } else {
+          // 其他完整主題（如健康中心流感通報、學務主任宣導、事務組扶手安全、輔導組性剝削宣導、文康活動、慶生禮金）
+          // 完整聚合為同一張卡片，絕不切碎！
+          const fullBlockText = lines.join('\n');
+          const blockDate = extractDateFromSegment(fullBlockText, docBaseDate, true);
+
+          // 提煉乾淨有意義的卡片標題
+          let titleCandidate = '';
+          const groupMatch = blockHead.match(/【([^】]+)】/);
+          if (/文康活動/.test(block)) {
+            titleCandidate = '116年度教職員工文康活動辦理注意事項';
+          } else if (/慶生禮金/.test(block)) {
+            titleCandidate = '116年度教職員工慶生禮金發放說明';
+          } else if (/流感/.test(block)) {
+            titleCandidate = '【健康中心】流感防疫「生病不上課」返校標準與通報事項';
+          } else if (/學務主任/.test(block)) {
+            titleCandidate = '【學務主任】班級正向管教與師生互動界線宣導';
+          } else if (/樓梯扶手/.test(block)) {
+            titleCandidate = '【事務組】宣導學生切勿趴坐樓梯扶手滑行';
+          } else if (/性影像|性別暴力/.test(block)) {
+            titleCandidate = '【輔導組】兒少數位性別暴力與私密影像防制宣導';
+          } else if (groupMatch) {
+            const firstDesc = (lines[1] || lines[0] || '').replace(/^\d+[\.\、]\s*/, '').slice(0, 28);
+            titleCandidate = `【${groupMatch[1]}】${firstDesc}`;
+          } else {
+            titleCandidate = (lines[0] || `${currentDept}處工作通知`).replace(/^[一二三四五六七八九十\d\.\、\s:：\(\)（）]+/, '').slice(0, 38);
+          }
 
           cards.push({
-            dept: inheritedDept,
-            title: finalTitle,
-            dateStr: /^\d{4}-\d{2}-\d{2}$/.test(subDate) ? subDate : baseDate,
-            summary: formatCleanAdminSummary(inheritedDept, finalTitle, subBucket, subDate)
+            dept: currentDept,
+            title: titleCandidate,
+            dateStr: blockDate,
+            summary: formatCleanAdminSummary(currentDept, titleCandidate, lines, blockDate)
           });
-          subBucket = [];
-          subTitle = '';
-        };
-
-        for (const line of mergedLines) {
-          const lineDate = extractDateFromSegment(line, '');
-          const isMajorBullet = /^(\d+[\.\、]|[一二三四五六七八九十]+、|【[^】]+】)/.test(line);
-
-          if (lineDate && lineDate !== subDate && subBucket.length >= 1) {
-            flushSub();
-            subDate = lineDate;
-          } else if (isMajorBullet && subBucket.length >= 4) {
-            flushSub();
-            if (lineDate) subDate = lineDate;
-          } else if (lineDate && subBucket.length === 0) {
-            subDate = lineDate;
-          }
-
-          if (!subTitle && !/^https?:\/\//.test(line) && line.replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g, '').length >= 4) {
-            subTitle = line;
-          }
-          subBucket.push(line);
         }
-        flushSub();
       }
 
       if (cards.length > 0) return cards;
 
       const fallbackTitle = (fileName ? fileName.replace(/\.[^/.]+$/, '') : '校務通知事項').slice(0, 36);
       return [{
-        dept: inheritedDept,
+        dept: currentDept,
         title: fallbackTitle,
-        dateStr: baseDate,
-        summary: formatCleanAdminSummary(inheritedDept, fallbackTitle, [preCleaned.slice(0, 300)], baseDate)
+        dateStr: docBaseDate,
+        summary: formatCleanAdminSummary(currentDept, fallbackTitle, [preCleaned.slice(0, 300)], docBaseDate)
       }];
     }
 
