@@ -52,38 +52,17 @@
   </script>
 
   <style>
-    /* 微點點紙張質感背景 */
     .bg-paper-dots {
       background-image: radial-gradient(#E3DDD3 1px, transparent 1px);
       background-size: 20px 20px;
     }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .pane-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .pane-scroll::-webkit-scrollbar-track { background: transparent; }
+    .pane-scroll::-webkit-scrollbar-thumb { background: rgba(180, 174, 163, 0.45); border-radius: 9999px; }
+    .pane-scroll::-webkit-scrollbar-thumb:hover { background: rgba(150, 144, 133, 0.7); }
 
-    /* 隱藏橫向捲軸但保留滑動功能 */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-
-    /* 獨立欄位細緻捲軸 */
-    .pane-scroll::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    .pane-scroll::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    .pane-scroll::-webkit-scrollbar-thumb {
-      background: rgba(180, 174, 163, 0.45);
-      border-radius: 9999px;
-    }
-    .pane-scroll::-webkit-scrollbar-thumb:hover {
-      background: rgba(150, 144, 133, 0.7);
-    }
-
-    /* Meromero 小寵物呼吸與跳躍動畫 */
     @keyframes petFloat {
       0%, 100% { transform: translateY(0px) scale(1, 1); }
       50% { transform: translateY(-4px) scale(1.02, 0.98); }
@@ -95,29 +74,16 @@
       75% { transform: translateY(-6px) scale(0.98, 1.02); }
       100% { transform: translateY(0px) scale(1, 1); }
     }
-    .pet-body-idle {
-      animation: petFloat 2.8s ease-in-out infinite;
-    }
-    .pet-body-hop {
-      animation: petHop 0.65s ease-out;
-    }
-
-    /* 拖曳排序視覺回饋 */
-    .dragging-item {
-      opacity: 0.55;
-      transform: scale(0.985);
-    }
-    .drag-over-target {
-      outline: 2px dashed #E07A5F;
-      outline-offset: 2px;
-    }
+    .pet-body-idle { animation: petFloat 2.8s ease-in-out infinite; }
+    .pet-body-hop { animation: petHop 0.65s ease-out; }
+    .dragging-item { opacity: 0.55; transform: scale(0.985); }
+    .drag-over-target { outline: 2px dashed #E07A5F; outline-offset: 2px; }
   </style>
 </head>
 <body class="bg-vocus-bg bg-paper-dots text-vocus-ink text-base sm:text-[17px] leading-relaxed min-h-screen flex flex-col lg:h-screen lg:overflow-hidden selection:bg-orange-100 selection:text-orange-900">
 
   <!-- ==================== 1. 頂部標題與最上方分類＋時間快篩橫幅 ==================== -->
   <header class="shrink-0 z-30 bg-[#FAF9F6]/95 backdrop-blur-md border-b border-vocus-border">
-    <!-- 頂部資料庫標題列 -->
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-3.5 pb-3 flex items-center justify-between gap-3">
       <!-- 左側：資料庫名稱與簡介 -->
       <div class="flex items-center gap-3.5 min-w-0">
@@ -139,9 +105,9 @@
         </div>
       </div>
 
-      <!-- 右側：雲端同步狀態、瀏覽人次、分享網址、版主登入/後台管理 -->
+      <!-- 右側：雲端同步狀態、在線人數、瀏覽人次、分享網址、版主登入/後台管理 -->
       <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
-        <!-- 版主登入後專屬書籤切換分頁（僅老師/管理者看得到） -->
+        <!-- 版主登入後專屬書籤切換分頁 -->
         <div id="adminWorkspaceTabs" class="hidden items-center bg-vocus-soft/90 p-1 rounded-2xl border border-vocus-border shadow-2xs">
           <button type="button" id="tabBtnJournal" onclick="switchWorkspaceTab('journal')"
             class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-vocus-ink shadow-2xs transition cursor-pointer">
@@ -157,14 +123,18 @@
         </div>
 
         <!-- 雲端同步狀態燈號 -->
-        <!-- 瀏覽人次與即時在線人數徽章 -->
-        <div title="目前同時在線瀏覽人數" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-vocus-border text-xs sm:text-sm text-vocus-sub">
-          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span class="hidden md:inline">在線</span>
-          <strong id="onlineCountDisplay" class="text-vocus-sage font-semibold">1</strong>
-          <span class="hidden md:inline">人</span>
+        <div title="雲端資料庫連線狀態" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-vocus-border text-xs sm:text-sm text-vocus-sub">
+          <span id="cloudSyncDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+          <span id="cloudSyncText" class="hidden xl:inline">連線中...</span>
         </div>
 
+        <!-- 即時在線人數 -->
+        <div title="目前同時在線瀏覽人數" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50/90 border border-emerald-200 text-xs sm:text-sm text-vocus-sage font-medium">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>在線 <strong id="onlineCountDisplay" class="font-bold">1</strong> 人</span>
+        </div>
+
+        <!-- 累積瀏覽人次 -->
         <div title="累積瀏覽人次" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-vocus-border text-xs sm:text-sm text-vocus-sub">
           <i data-lucide="eye" class="w-4 h-4 text-vocus-coral"></i>
           <span class="hidden md:inline">瀏覽人次</span>
@@ -223,7 +193,6 @@
     <!-- 最上方分類橫幅 ＋ 一鍵時間範圍快篩膠囊列 -->
     <nav id="journalTopNav" aria-label="文章分類與時間快篩橫幅" class="border-t border-vocus-border/70 bg-white/80">
       <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-        <!-- 左側：文章分類 -->
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar max-w-full">
           <span class="text-sm sm:text-[15px] font-medium text-vocus-sub shrink-0 flex items-center gap-1 mr-1">
             <i data-lucide="bookmark" class="w-4 h-4 text-vocus-coral"></i>
@@ -231,13 +200,11 @@
           </span>
           <div id="topCategoryBanner" class="flex items-center gap-2"></div>
         </div>
-
-        <!-- 右側：一鍵切換時間範圍（「只看今天作業」「看本周作業」「看最近一個月作業」） -->
         <div id="quickTimeFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full"></div>
       </div>
     </nav>
 
-    <!-- 學校行政分頁專屬最上方處室分類橫幅（全校、教務、學務、總務、輔導、人事）＋ 今日/本周/本月工作按鈕 -->
+    <!-- 學校行政分頁專屬處室分類橫幅 -->
     <nav id="adminTopNav" aria-label="學校行政處室分類橫幅" class="hidden border-t border-vocus-border/70 bg-[#F7F5F0]/95">
       <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar max-w-full">
@@ -247,8 +214,6 @@
           </span>
           <div id="adminDeptBanner" class="flex items-center gap-2"></div>
         </div>
-
-        <!-- 新增：今日工作、本周工作、本月工作 橫幅快篩按鈕 -->
         <div id="adminTimeFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full"></div>
       </div>
     </nav>
@@ -257,7 +222,7 @@
   <!-- ==================== 2. 主工作區：桌面版左右獨立捲動雙欄 ==================== -->
   <div id="journalWorkspaceView" class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 lg:py-6 flex flex-col lg:flex-row gap-6 lg:overflow-hidden">
 
-    <!-- ==================== 左邊欄位：窄版固定資訊看板，可拖曳排序與自訂背景色（獨立捲動） ==================== -->
+    <!-- 左邊欄位 -->
     <aside id="leftScrollPane" class="w-full lg:w-[385px] xl:w-[410px] shrink-0 lg:h-full lg:overflow-y-auto pane-scroll space-y-4 lg:pr-1.5">
 
       <!-- 版主專屬：左側看板拖曳排序與儲存提示條 -->
@@ -302,15 +267,13 @@
               <div id="liveFullDateText" class="text-sm text-vocus-sub mt-1.5">2026 年 12 月 12 日</div>
             </div>
             <div class="text-right">
-              <div id="liveClockText" class="font-mono text-2xl sm:text-[28px] font-bold text-vocus-ink tracking-tight">
-                00:00:00
-              </div>
+              <div id="liveClockText" class="font-mono text-2xl sm:text-[28px] font-bold text-vocus-ink tracking-tight">00:00:00</div>
               <div id="liveAmPmText" class="text-sm text-vocus-sub mt-0.5">凌晨</div>
             </div>
           </div>
         </div>
 
-        <!-- 模組 2：Meromero Park 風格「小寵物學習與重點提醒看板」（純視窗版） -->
+        <!-- 模組 2：Meromero Park 小寵物看板 -->
         <div data-widget-id="pet" class="left-widget-item draggable-widget bg-[#F4F9F5] rounded-3xl border border-[#DCEAE0] p-5 shadow-vocus relative overflow-hidden transition-colors">
           <div class="widget-admin-toolbar hidden items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-black/5">
             <span class="drag-handle inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-vocus-sub cursor-grab active:cursor-grabbing select-none">
@@ -342,7 +305,6 @@
             </div>
           </div>
 
-          <!-- Meromero Park 迷你草地小舞台 ＋ 互動寵物 -->
           <div class="flex items-center gap-3.5 bg-white/85 rounded-2xl p-3.5 border border-vocus-border/80">
             <button type="button" onclick="petInteractHop()" title="點點我！我會幫你整理近期文章重點喔"
               class="relative w-24 h-24 rounded-2xl bg-gradient-to-b from-[#EEF6F2] to-[#E2EFE8] border border-[#D4E6DD] flex flex-col items-center justify-center shrink-0 overflow-hidden group cursor-pointer select-none">
@@ -365,7 +327,6 @@
             </div>
           </div>
 
-          <!-- 版主專屬：重新命名小寵物、設定造型與指定台詞表單 -->
           <form id="petSettingsForm" onsubmit="savePetCustomSettings(event)"
             class="hidden mt-3.5 pt-3.5 border-t border-vocus-border space-y-3 bg-white/95 p-3.5 rounded-2xl">
             <div class="grid grid-cols-2 gap-2.5">
@@ -406,7 +367,7 @@
           </form>
         </div>
 
-        <!-- 模組 3：當月月曆 -->
+        <!-- 模組 3：當月月曆（含紅點標記文章日期） -->
         <div data-widget-id="calendar" class="left-widget-item draggable-widget bg-white rounded-3xl border border-vocus-border p-5 shadow-vocus transition-colors">
           <div class="widget-admin-toolbar hidden items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-black/5">
             <span class="drag-handle inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-vocus-sub cursor-grab active:cursor-grabbing select-none">
@@ -451,8 +412,8 @@
 
           <div class="mt-3 pt-2.5 border-t border-vocus-border/70 flex items-center justify-between text-xs sm:text-sm text-vocus-sub">
             <span class="flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-vocus-sage inline-block"></span>
-              點選有圓點日期可查當日功課
+              <span class="w-2 h-2 rounded-full bg-rose-500 inline-block"></span>
+              點選有紅點日期可查當日功課
             </span>
             <button id="clearDateFilterMiniBtn" onclick="clearDateFilter()" class="hidden text-vocus-coral font-medium hover:underline cursor-pointer">
               清除日期
@@ -460,7 +421,7 @@
           </div>
         </div>
 
-        <!-- 模組 4：小欄位看板提醒事項（布告欄） -->
+        <!-- 模組 4：看板提醒事項 -->
         <div data-widget-id="reminders" class="left-widget-item draggable-widget bg-[#FFFDF7] rounded-3xl border border-[#EFE6D2] p-5 shadow-vocus transition-colors">
           <div class="widget-admin-toolbar hidden items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-black/5">
             <span class="drag-handle inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-vocus-sub cursor-grab active:cursor-grabbing select-none">
@@ -500,7 +461,7 @@
           <ul id="remindersList" class="space-y-2.5 text-sm sm:text-[15px] text-vocus-ink/90"></ul>
         </div>
 
-        <!-- 模組 5：功課表圖片看板 -->
+        <!-- 模組 5～7：功課表 / 學期行事曆 / 社團總表 -->
         <div data-widget-id="timetable" class="left-widget-item draggable-widget bg-white rounded-3xl border border-vocus-border p-5 shadow-vocus transition-colors">
           <div class="widget-admin-toolbar hidden items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-black/5">
             <span class="drag-handle inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-vocus-sub cursor-grab active:cursor-grabbing select-none">
@@ -512,7 +473,6 @@
           <div id="staticBoard_timetable"></div>
         </div>
 
-        <!-- 模組 6：學期行事曆圖片看板 -->
         <div data-widget-id="semesterCalendar" class="left-widget-item draggable-widget bg-white rounded-3xl border border-vocus-border p-5 shadow-vocus transition-colors">
           <div class="widget-admin-toolbar hidden items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-black/5">
             <span class="drag-handle inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-vocus-sub cursor-grab active:cursor-grabbing select-none">
@@ -524,7 +484,6 @@
           <div id="staticBoard_semesterCalendar"></div>
         </div>
 
-        <!-- 模組 7：社團總表圖片看板 -->
         <div data-widget-id="clubSchedule" class="left-widget-item draggable-widget bg-white rounded-3xl border border-vocus-border p-5 shadow-vocus transition-colors">
           <div class="widget-admin-toolbar hidden items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-black/5">
             <span class="drag-handle inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-vocus-sub cursor-grab active:cursor-grabbing select-none">
@@ -538,16 +497,14 @@
 
       </div>
 
-      <!-- 隱藏的左側固定看板檔案上傳框 -->
       <input id="staticBoardFileInput" type="file" accept="image/*" class="hidden" onchange="handleStaticBoardFileSelected(event)" />
 
-      <!-- 左欄底部小語 -->
       <div class="text-center text-xs sm:text-sm text-vocus-sub pb-3">
         🌿 左側看板與右側文章區可各自獨立滑動瀏覽
       </div>
     </aside>
 
-    <!-- ==================== 右邊欄位：寬敞主內容流，可拖曳調整區塊順序（獨立捲動） ==================== -->
+    <!-- 右邊欄位：寬敞主內容流 -->
     <main id="rightScrollPane" class="flex-1 min-w-0 lg:h-full lg:overflow-y-auto pane-scroll space-y-5 pb-20 lg:pr-1.5">
 
       <!-- 版主專屬：右側區塊拖曳排序提示條 -->
@@ -563,7 +520,6 @@
         </button>
       </div>
 
-      <!-- 可拖曳排序的右側區塊容器 -->
       <div id="rightSectionsContainer" class="space-y-6">
 
         <!-- 右側區塊 A：首頁釘選分類精選區 -->
@@ -608,9 +564,9 @@
                       <span id="activeTimeRangeBadgeText">✨ 只看今天作業</span>
                       <button onclick="setQuickTimeRange('ALL')" class="hover:text-amber-950 cursor-pointer ml-1">✕</button>
                     </span>
-                    <span id="activeDateFilterPill" class="hidden inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs sm:text-sm font-semibold bg-emerald-100 text-emerald-800">
+                    <span id="activeDateFilterPill" class="hidden inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs sm:text-sm font-semibold bg-rose-100 text-rose-800">
                       <span id="activeDateFilterText">2026/12/12</span>
-                      <button onclick="clearDateFilter()" class="hover:text-emerald-950 cursor-pointer ml-1">✕</button>
+                      <button onclick="clearDateFilter()" class="hover:text-rose-950 cursor-pointer ml-1">✕</button>
                     </span>
                   </div>
                   <p id="streamCountSubtitle" class="text-sm text-vocus-sub mt-0.5">
@@ -651,6 +607,9 @@
             </div>
           </section>
 
+          <!-- 版主專屬：預約排程文章專區（最多提前 2 週，未到日期前訪客不可見） -->
+          <div id="scheduledPostsStreamBanner" class="hidden"></div>
+
           <!-- 文章卡片列表容器 -->
           <div id="articlesStreamContainer" class="space-y-5"></div>
         </div>
@@ -659,13 +618,12 @@
     </main>
   </div>
 
-  <!-- ==================== 2-B. 學校行政工作區（僅版主登入後可見：左側黑貓小精靈＋電子月曆，右側優先序與行政貼文） ==================== -->
+  <!-- ==================== 2-B. 學校行政工作區 ==================== -->
   <div id="adminWorkspaceView" class="hidden flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 lg:py-6 flex-col lg:flex-row gap-6 lg:overflow-hidden">
 
-    <!-- 左側欄位：黑色 Meromero 小寵物 ＋ 行政電子月曆（獨立捲動） -->
     <aside class="w-full lg:w-[385px] xl:w-[410px] shrink-0 lg:h-full lg:overflow-y-auto pane-scroll space-y-4 lg:pr-1.5">
 
-      <!-- 黑色 Meromero 小寵物看板（小黑炭行政小秘書） -->
+      <!-- 黑色 Meromero 小寵物看板 -->
       <div class="bg-[#F3F2EF] rounded-3xl border border-[#DCD8D0] p-5 shadow-vocus relative overflow-hidden">
         <div class="flex items-center justify-between gap-2 mb-3">
           <div class="flex items-center gap-1.5 min-w-0">
@@ -682,23 +640,19 @@
         </div>
 
         <div class="flex items-center gap-3.5 bg-white/90 rounded-2xl p-3.5 border border-vocus-border">
-          <!-- 黑色 Meromero 小精靈互動舞台 -->
           <button type="button" onclick="adminPetHopSpeak()" title="點點小黑炭！幫你檢查急迫行政交辦"
             class="relative w-24 h-24 rounded-2xl bg-gradient-to-b from-[#EAE7E1] to-[#DCD7CD] border border-[#CFC9BD] flex flex-col items-center justify-center shrink-0 overflow-hidden cursor-pointer select-none">
             <span class="absolute top-1.5 left-2 text-xs opacity-70">🌙</span>
             <span class="absolute top-2 right-2 text-[11px] opacity-70">⭐</span>
             <div id="adminBlackPetSprite" class="pet-body-idle">
               <svg viewBox="0 0 64 64" class="w-16 h-16">
-                <!-- 可愛小黑炭精靈 -->
                 <polygon points="16,25 20,10 29,21" fill="#2B2A29" stroke="#181716" stroke-width="2" stroke-linejoin="round"/>
                 <polygon points="48,25 44,10 35,21" fill="#2B2A29" stroke="#181716" stroke-width="2" stroke-linejoin="round"/>
                 <ellipse cx="32" cy="36" rx="22" ry="18" fill="#2F2E2D" stroke="#181716" stroke-width="2.5"/>
-                <!-- 圓滾滾亮晶晶大眼睛 -->
                 <circle cx="24.5" cy="34" r="3.4" fill="#FFFDF7"/>
                 <circle cx="39.5" cy="34" r="3.4" fill="#FFFDF7"/>
                 <circle cx="25" cy="34" r="1.7" fill="#181716"/>
                 <circle cx="40" cy="34" r="1.7" fill="#181716"/>
-                <!-- 腮紅與微笑 -->
                 <circle cx="20" cy="39" r="2.6" fill="#E07A5F" opacity="0.8"/>
                 <circle cx="44" cy="39" r="2.6" fill="#E07A5F" opacity="0.8"/>
                 <path d="M29 39.5 Q32 42.5 35 39.5" stroke="#FFFDF7" stroke-width="2" fill="none" stroke-linecap="round"/>
@@ -721,7 +675,7 @@
         </div>
       </div>
 
-      <!-- 行政電子月曆（標示各處室工作日期，點選日期直接查看當日工作） -->
+      <!-- 行政電子月曆（紅點標記工作日期） -->
       <div class="bg-white rounded-3xl border border-vocus-border p-5 shadow-vocus">
         <div class="flex items-center justify-between mb-3.5">
           <div class="flex items-center gap-1.5">
@@ -758,8 +712,8 @@
 
         <div class="mt-3 pt-2.5 border-t border-vocus-border/70 flex items-center justify-between text-xs sm:text-sm text-vocus-sub">
           <span class="flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-vocus-coral inline-block"></span>
-            點選有圓點日期可查當日工作
+            <span class="w-2 h-2 rounded-full bg-rose-500 inline-block"></span>
+            點選有紅點日期可查當日工作
           </span>
           <button id="clearAdminDateFilterBtn" type="button" onclick="clearAdminDateFilter()" class="hidden text-vocus-coral font-medium hover:underline cursor-pointer">
             清除日期
@@ -768,10 +722,10 @@
       </div>
     </aside>
 
-    <!-- 右側欄位：今日工作大橫幅 ＋ 優先序儀表板 ＋ 3 秒極速記一筆 ＋ Blog 文章式行政貼文（含上傳照片佐證） -->
+    <!-- 右側欄位 -->
     <main class="flex-1 min-w-0 lg:h-full lg:overflow-y-auto pane-scroll space-y-5 pb-20 lg:pr-1.5">
 
-      <!-- 行政工作頁面最上方：大橫幅「今日工作」焦點看板（不放相簿，聚焦今日交辦） -->
+      <!-- 今日工作大橫幅 -->
       <section id="adminTodayHeroBanner" class="rounded-3xl bg-gradient-to-r from-[#2F2E2B] via-[#3D3A34] to-[#4A443B] text-white p-5 sm:p-6 shadow-vocus relative overflow-hidden">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="space-y-1.5 min-w-0 flex-1">
@@ -801,7 +755,7 @@
         </div>
       </section>
 
-      <!-- 參考「教師工作優先序管理助手」的四格狀態總覽卡 -->
+      <!-- 四格狀態總覽卡 -->
       <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <button type="button" onclick="setAdminStatusFilter('TODAY')"
           class="text-left bg-white hover:bg-orange-50/40 rounded-3xl border border-vocus-border p-4 shadow-vocus transition cursor-pointer">
@@ -844,7 +798,7 @@
         </button>
       </section>
 
-      <!-- 3 秒極速記一筆（手動快速新增處室工作） -->
+      <!-- 3 秒極速記一筆 -->
       <section class="bg-white/95 rounded-3xl border border-vocus-border p-4 sm:p-5 shadow-vocus">
         <form onsubmit="submitQuickAdminTask(event)" class="space-y-3">
           <div class="flex items-center justify-between">
@@ -852,7 +806,7 @@
               <span>⚡</span>
               <span>3 秒極速記一筆行政工作</span>
             </h3>
-            <span class="text-xs sm:text-sm text-vocus-sub">自動排入左側月曆日期</span>
+            <span class="text-xs sm:text-sm text-vocus-sub">自動排入左側月曆紅點日期</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
             <input id="quickAdminTitleInput" type="text" required placeholder="輸入工作事項名稱，例如：填報教務處領域會議紀錄..."
@@ -883,7 +837,7 @@
             <h3 id="adminListHeading" class="font-cute text-lg sm:text-xl font-bold text-vocus-ink">
               全部處室行政事項
             </h3>
-            <span id="adminActiveDatePill" class="hidden inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs sm:text-sm font-semibold bg-orange-100 text-vocus-coral">
+            <span id="adminActiveDatePill" class="hidden inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs sm:text-sm font-semibold bg-rose-100 text-rose-800">
               <span id="adminActiveDateText"></span>
               <button type="button" onclick="clearAdminDateFilter()" class="ml-1 cursor-pointer">✕</button>
             </span>
@@ -899,6 +853,9 @@
             </button>
             <button type="button" onclick="setAdminStatusFilter('PENDING')" class="px-3 py-1 rounded-full bg-orange-50 hover:bg-orange-100 text-vocus-coral font-medium cursor-pointer">
               僅看未完成
+            </button>
+            <button type="button" onclick="openAdminTwoWeekScheduleModal()" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-semibold cursor-pointer">
+              <span>⏰ 預約兩週工作 (<span id="adminTwoWeekCountBadge">0</span>)</span>
             </button>
             <button type="button" onclick="copyAdminChecklistSummary()" title="一鍵複製目前篩選的行政待辦清單"
               class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white hover:bg-vocus-soft text-vocus-ink border border-vocus-border font-medium cursor-pointer">
@@ -917,7 +874,6 @@
           </div>
         </div>
 
-        <!-- 行政文字搜尋框 ＋「📷 以圖搜圖」一鍵尋找公文資料 -->
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-2 border-t border-vocus-border/70">
           <div class="relative flex-1">
             <i data-lucide="search" class="w-4 h-4 text-vocus-sub absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -937,7 +893,6 @@
           </label>
         </div>
 
-        <!-- 以圖搜圖辨識狀態與結果橫幅 -->
         <div id="adminVisualSearchBanner" class="hidden rounded-2xl bg-amber-50 border border-amber-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm text-amber-950">
           <div class="flex items-center gap-2 min-w-0">
             <span id="adminVisualSearchIcon" class="text-base shrink-0">📷</span>
@@ -955,7 +910,6 @@
 
   <!-- ==================== 3. 原圖放大與存取燈箱 Modal ==================== -->
   <div id="lightboxModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-xs flex flex-col">
-    <!-- 燈箱頂部工具列 -->
     <div class="flex items-center justify-between px-4 sm:px-6 py-3.5 text-white border-b border-white/10">
       <div class="min-w-0">
         <div id="lightboxTitle" class="font-cute text-base sm:text-lg font-bold truncate">圖片檢視</div>
@@ -974,7 +928,6 @@
       </div>
     </div>
 
-    <!-- 燈箱中央大圖與左右切換鈕 -->
     <div class="flex-1 relative flex items-center justify-center p-4 overflow-hidden select-none"
       ontouchstart="handleLightboxTouchStart(event)" ontouchend="handleLightboxTouchEnd(event)">
       <button id="lightboxPrevBtn" type="button" onclick="stepLightbox(-1)"
@@ -991,7 +944,6 @@
       </button>
     </div>
 
-    <!-- 燈箱底部頁碼註解列 -->
     <div id="lightboxCaptionBar" class="hidden px-4 py-3 text-center text-sm sm:text-base text-white bg-black/60 border-t border-white/10"></div>
   </div>
 
@@ -1032,7 +984,7 @@
     </div>
   </div>
 
-  <!-- ==================== 5. 新增 / 編輯文章 Modal（支援無上限多圖拖曳排序＋旋轉 90°） ==================== -->
+  <!-- ==================== 5. 新增 / 編輯文章 Modal（含自訂發布日期＋最多 2 週預約排程） ==================== -->
   <div id="postEditorModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-3xl border border-vocus-border max-w-2xl w-full p-5 sm:p-7 shadow-2xl my-auto max-h-[92vh] overflow-y-auto pane-scroll">
       <div class="flex items-center justify-between pb-3.5 border-b border-vocus-border">
@@ -1046,11 +998,16 @@
       </div>
 
       <form onsubmit="savePostFromModal(event)" class="mt-4 space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div>
             <label class="block text-sm font-semibold text-vocus-ink mb-1">文章分類</label>
             <select id="postCategorySelect" required
               class="w-full px-3.5 py-2.5 text-base rounded-2xl border border-vocus-border bg-white focus:outline-none focus:border-vocus-coral"></select>
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-vocus-ink mb-1">文章對應日期（連動月曆紅點）</label>
+            <input id="postDateInput" type="date" required oninput="updatePostScheduleHint()"
+              class="w-full px-3.5 py-2.5 text-base rounded-2xl border border-vocus-border bg-white focus:outline-none focus:border-vocus-coral" />
           </div>
           <div>
             <label class="block text-sm font-semibold text-vocus-ink mb-1">便利貼卡片底色</label>
@@ -1065,6 +1022,10 @@
           </div>
         </div>
 
+        <div id="postSchedulePreviewHint" class="rounded-2xl bg-amber-50/90 border border-amber-200 px-3.5 py-2 text-xs sm:text-sm text-amber-900">
+          📅 選擇今天或過去日期將立即發布；選擇<strong>未來 14 天（兩週內）</strong>日期則自動加入「預約文章排程」，時間一到自動對訪客公開！
+        </div>
+
         <div>
           <label class="block text-sm font-semibold text-vocus-ink mb-1">文章標題</label>
           <input id="postTitleInput" type="text" required placeholder="例如：12/12（六）今日聯絡簿與黑板抄寫"
@@ -1077,7 +1038,6 @@
             class="w-full px-4 py-2.5 text-base rounded-2xl border border-vocus-border focus:outline-none focus:border-vocus-coral"></textarea>
         </div>
 
-        <!-- 特別設定開關 -->
         <div class="flex flex-wrap gap-4 bg-vocus-bg p-3.5 rounded-2xl border border-vocus-border">
           <label class="inline-flex items-center gap-2 text-sm sm:text-base text-vocus-ink cursor-pointer">
             <input id="postPinnedTopCheck" type="checkbox" class="w-4 h-4 accent-vocus-coral rounded" />
@@ -1089,7 +1049,6 @@
           </label>
         </div>
 
-        <!-- 無張數上限圖片上傳與拖曳排序區 -->
         <div class="space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <label class="text-sm font-semibold text-vocus-ink">
@@ -1104,7 +1063,6 @@
           <div id="draftImagesGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
         </div>
 
-        <!-- 選填：YouTube 影片與外部連結 -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
           <div>
             <label class="block text-sm font-semibold text-vocus-ink mb-1">YouTube 影片網址（選填）</label>
@@ -1126,14 +1084,14 @@
           <button id="savePostSubmitBtn" type="submit"
             class="inline-flex items-center gap-1.5 px-6 py-2.5 rounded-2xl text-sm sm:text-base font-semibold bg-vocus-coral hover:bg-vocus-coralHover text-white shadow-sm cursor-pointer">
             <i data-lucide="send" class="w-4 h-4"></i>
-            <span>儲存並發布文章</span>
+            <span id="savePostSubmitText">儲存並發布文章</span>
           </button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- ==================== 6. 版主後台管理 Modal（資料庫名稱、分類釘選、密碼修改） ==================== -->
+  <!-- ==================== 6. 版主後台管理 Modal ==================== -->
   <div id="backendModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-3xl border border-vocus-border max-w-2xl w-full p-5 sm:p-7 shadow-2xl my-auto max-h-[92vh] overflow-y-auto pane-scroll space-y-6">
       <div class="flex items-center justify-between pb-3.5 border-b border-vocus-border">
@@ -1146,8 +1104,8 @@
         </button>
       </div>
 
-      <!-- 區塊 3：變更版主密碼與密碼提示語 -->
-      <section class="space-y-3 pt-3 border-t border-vocus-border">
+      <!-- 1. 網站標題與簡介 -->
+      <section class="space-y-3">
         <h4 class="font-cute text-lg font-bold text-vocus-ink">1. 網站標題與簡介</h4>
         <div class="grid grid-cols-1 gap-3">
           <div>
@@ -1163,7 +1121,7 @@
         </div>
       </section>
 
-      <!-- 區塊 2：文章分類管理（可設定是否釘選於首頁精選，最多 5 個） -->
+      <!-- 2. 文章分類管理 -->
       <section class="space-y-3 pt-3 border-t border-vocus-border">
         <div class="flex items-center justify-between">
           <h4 class="font-cute text-lg font-bold text-vocus-ink">2. 文章分類管理（釘選首頁最多 5 個）</h4>
@@ -1179,32 +1137,35 @@
         <div id="backendCategoriesList" class="space-y-2"></div>
       </section>
 
-      <!-- 區塊 3：變更版主密碼與密碼提示語 -->
-      <!-- 區塊 4：瀏覽人次統計管理與新學期重置 -->
+      <!-- 3. 預約文章排程管理（最多預約未來 2 週） -->
       <section class="space-y-3 pt-3 border-t border-vocus-border">
-        <div class="rounded-2xl bg-vocus-bg border border-vocus-border p-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h4 class="font-cute text-base sm:text-lg font-bold text-vocus-ink flex items-center gap-1.5">
-              <span>📊</span>
-              <span>累積瀏覽人次管理（目前：<strong id="backendViewCountText" class="text-vocus-coral">1</strong> 人次）</span>
+            <h4 class="font-cute text-lg font-bold text-vocus-ink flex items-center gap-1.5">
+              <span>⏰</span>
+              <span>3. 預約文章排程管理（最多預約未來 2 週）</span>
             </h4>
             <p class="text-xs sm:text-sm text-vocus-sub mt-0.5">
-              測試完成或新學期開始時，可將全站累積瀏覽人次重新歸零計算。
+              日期未到的文章會先暫存於排程中（家長與訪客不可見），等日期一到自動發布；您也可隨時預覽、編輯或提前立即發布。
             </p>
           </div>
-          <button type="button" onclick="resetSiteViewCountToZero()"
-            class="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-white hover:bg-orange-50 text-vocus-coral border border-orange-200 shadow-2xs transition cursor-pointer">
-            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-            <span>瀏覽人次歸零</span>
+          <button type="button" onclick="closeBackendModal(); openScheduledPostCreator()"
+            class="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-vocus-coral hover:bg-vocus-coralHover text-white shadow-2xs transition cursor-pointer">
+            <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+            <span>加入預約文章排程</span>
           </button>
         </div>
+        <div id="backendScheduledPostsList" class="space-y-2"></div>
+      </section>
 
+      <!-- 4. 新學期重置 -->
+      <section class="space-y-3 pt-3 border-t border-vocus-border">
         <div class="rounded-2xl bg-rose-50/80 border border-rose-200 p-4 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div>
               <h4 class="font-cute text-lg font-bold text-rose-800 flex items-center gap-1.5">
                 <span>🧹</span>
-                <span>新學期 / 新班級重置（一鍵清空全部文章）</span>
+                <span>4. 新學期 / 新班級重置（一鍵清空全部文章）</span>
               </h4>
               <p class="text-xs sm:text-sm text-rose-700/90 mt-0.5">
                 適合更換新班級時使用：會保留網站架構、分類與小寵物設定，並一鍵刪除所有舊文章與附圖。
@@ -1232,7 +1193,7 @@
     </div>
   </div>
 
-  <!-- ==================== 7. 刪除確認對話框（取代 confirm()） ==================== -->
+  <!-- ==================== 7. 刪除確認對話框 ==================== -->
   <div id="confirmDeleteModal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl border border-vocus-border max-w-sm w-full p-6 shadow-2xl space-y-4">
       <h3 class="font-cute text-xl font-bold text-vocus-ink">確定要刪除這篇文章嗎？</h3>
@@ -1250,7 +1211,7 @@
     </div>
   </div>
 
-  <!-- ==================== 7-2. 新學期 / 新班級重置「一鍵清空全部文章」防呆視窗 ==================== -->
+  <!-- ==================== 7-2. 一鍵清空全部文章防呆視窗 ==================== -->
   <div id="deleteAllPostsModal" class="fixed inset-0 z-50 hidden bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl border border-rose-200 max-w-md w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center gap-2 text-rose-700">
@@ -1337,7 +1298,7 @@
     </div>
   </div>
 
-  <!-- ==================== 7-4. AI 偵測到相同處室活動「覆蓋舊資料並更新日期」提示視窗 ==================== -->
+  <!-- ==================== 7-4. AI 偵測到相同處室活動覆蓋提示視窗 ==================== -->
   <div id="adminDuplicateConflictModal" class="fixed inset-0 z-50 hidden bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl border border-orange-200 max-w-lg w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center gap-2 text-vocus-coral">
@@ -1363,7 +1324,7 @@
     </div>
   </div>
 
-  <!-- ==================== 7-5. 學校行政文章新增 / 編輯補充 Modal（支援儲存與照片佐證） ==================== -->
+  <!-- ==================== 7-5. 學校行政文章新增 / 編輯補充 Modal ==================== -->
   <div id="adminArticleEditorModal" class="fixed inset-0 z-50 hidden bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-3xl border border-vocus-border max-w-2xl w-full p-5 sm:p-7 shadow-2xl my-auto max-h-[92vh] overflow-y-auto pane-scroll">
       <div class="flex items-center justify-between pb-3.5 border-b border-vocus-border">
@@ -1391,7 +1352,7 @@
             </select>
           </div>
           <div>
-            <label class="block text-sm font-semibold text-vocus-ink mb-1">活動 / 截止日期（同步排入月曆）</label>
+            <label class="block text-sm font-semibold text-vocus-ink mb-1">活動 / 截止日期（同步排入月曆紅點）</label>
             <input id="adminArtDateInput" type="date" required
               class="w-full px-3.5 py-2.5 text-base rounded-2xl border border-vocus-border bg-white focus:outline-none focus:border-vocus-coral" />
           </div>
@@ -1409,7 +1370,6 @@
             class="w-full px-4 py-2.5 text-base rounded-2xl border border-vocus-border focus:outline-none focus:border-vocus-coral"></textarea>
         </div>
 
-        <!-- 多張佐證照片上傳 / 更換區（支援不限張數，可看多頁公文） -->
         <div class="space-y-2.5 rounded-2xl bg-vocus-bg p-4 border border-vocus-border">
           <div class="flex items-center justify-between gap-2">
             <label class="text-sm font-semibold text-vocus-ink">📎 佐證照片 / 公文多頁圖片（支援一次選取多張，不限張數）</label>
@@ -1422,7 +1382,6 @@
           <div id="adminArtPhotosGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1"></div>
         </div>
 
-        <!-- 週期性工作快速複製排程（導師會報 / 每月例行統計） -->
         <div id="adminRecurringCopyBar" class="hidden flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-50/80 border border-amber-200 px-3.5 py-2.5">
           <span class="text-xs sm:text-sm font-semibold text-amber-900">🔁 例行性工作快速排程：</span>
           <div class="flex items-center gap-2">
@@ -1457,7 +1416,7 @@
     </div>
   </div>
 
-  <!-- ==================== 7-6. 學校行政「新學期一鍵清空全部文章」密碼防呆視窗 ==================== -->
+  <!-- ==================== 7-6. 學校行政「新學期一鍵清空全部文章」防呆視窗 ==================== -->
   <div id="deleteAllAdminTasksModal" class="fixed inset-0 z-50 hidden bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl border border-rose-200 max-w-md w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center gap-2 text-rose-700">
@@ -1488,7 +1447,7 @@
     </div>
   </div>
 
-  <!-- ==================== 7-7. 原始匯入文件佐證檢視器 Modal（支援 PDF 內嵌閱讀 / Word 與貼文原文閱讀 / 一鍵下載） ==================== -->
+  <!-- ==================== 7-7. 原始匯入文件佐證檢視器 Modal ==================== -->
   <div id="adminDocViewerModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
     <div class="bg-white rounded-3xl border border-vocus-border max-w-4xl w-full h-[86vh] flex flex-col shadow-2xl overflow-hidden">
       <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-vocus-border bg-vocus-bg/90 shrink-0">
@@ -1513,13 +1472,13 @@
     </div>
   </div>
 
-  <!-- ==================== 7-8. 專屬「變更管理密碼與密碼提示語」獨立 Modal ==================== -->
+  <!-- ==================== 7-8. 專屬「變更管理密碼、提示語與人次歸零」獨立 Modal ==================== -->
   <div id="passwordSettingsModal" style="z-index: 9999;" onclick="if(event.target === this) closePasswordSettingsModal()" class="fixed inset-0 hidden bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl border border-vocus-border max-w-md w-full p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between pb-3 border-b border-vocus-border">
         <div class="flex items-center gap-2">
           <span class="text-2xl">🔑</span>
-          <h3 class="font-cute text-xl font-bold text-vocus-ink">變更管理密碼與提示語</h3>
+          <h3 class="font-cute text-xl font-bold text-vocus-ink">變更管理密碼、提示語與人次歸零</h3>
         </div>
         <button type="button" onclick="closePasswordSettingsModal()" class="p-1.5 rounded-full hover:bg-vocus-soft text-vocus-sub cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -1544,6 +1503,19 @@
           <p class="text-xs text-vocus-sub mt-1">此文字會顯示在訪客/老師點開登入視窗時的「密碼提示：○○○○」位置。</p>
         </div>
 
+        <!-- 瀏覽人次一鍵歸零區塊 -->
+        <div class="rounded-2xl bg-vocus-bg border border-vocus-border p-3.5 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold text-vocus-ink">📊 累積瀏覽人次：<strong id="pwdModalViewCountText" class="text-vocus-coral">1</strong> 人次</div>
+            <div class="text-xs text-vocus-sub">一鍵將全站瀏覽人次重新歸零</div>
+          </div>
+          <button type="button" onclick="resetSiteViewCountToZero()"
+            class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white hover:bg-orange-50 text-vocus-coral border border-orange-200 shadow-2xs transition cursor-pointer">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            <span>一鍵歸零</span>
+          </button>
+        </div>
+
         <div class="pt-3 border-t border-vocus-border flex justify-end gap-2.5">
           <button type="button" onclick="closePasswordSettingsModal()"
             class="px-4 py-2 rounded-xl text-sm font-medium text-vocus-sub hover:bg-vocus-soft cursor-pointer">
@@ -1559,6 +1531,31 @@
     </div>
   </div>
 
+  <!-- ==================== 7-9. 學校行政「未來兩週預約工作排程」總覽 Modal ==================== -->
+  <div id="adminTwoWeekScheduleModal" onclick="if(event.target === this) closeAdminTwoWeekScheduleModal()" class="fixed inset-0 z-50 hidden bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl border border-vocus-border max-w-2xl w-full p-5 sm:p-7 shadow-2xl my-auto max-h-[90vh] overflow-y-auto pane-scroll space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-vocus-border">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">⏰</span>
+          <h3 class="font-cute text-xl font-bold text-vocus-ink">學校行政：未來兩週預約工作排程</h3>
+        </div>
+        <button type="button" onclick="closeAdminTwoWeekScheduleModal()" class="p-1.5 rounded-full hover:bg-vocus-soft text-vocus-sub cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50/90 border border-amber-200 rounded-2xl p-3.5 text-xs sm:text-sm text-amber-900">
+        <span>📅 可預先建立未來 <strong>14 天（兩週內）</strong>的各處室交辦與例行工作，並自動在行政月曆標註紅點！</span>
+        <button type="button" onclick="closeAdminTwoWeekScheduleModal(); openScheduledAdminTaskCreator()"
+          class="shrink-0 inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl bg-vocus-coral hover:bg-vocus-coralHover text-white font-semibold shadow-2xs cursor-pointer">
+          <span>＋ 新增兩週內預約工作</span>
+        </button>
+      </div>
+
+      <div id="adminTwoWeekScheduleList" class="space-y-2.5"></div>
+    </div>
+  </div>
+
   <!-- 浮動提示 Toast -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -1571,7 +1568,6 @@
       collection, onSnapshot, increment, writeBatch
     } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
 
-    // ==================== 全域狀態定義 ====================
     const STORAGE_KEY = 'vocus_class_board_backup_v3';
 
     const WIDGET_BG_PALETTE = [
@@ -1594,24 +1590,23 @@
 
     const APP_STATE = {
       isAdmin: false,
-      activeWorkspace: 'journal', // 'journal' (聯絡簿) | 'admin' (學校行政，僅登入可見)
+      activeWorkspace: 'journal',
       selectedCategoryId: 'ALL',
-      selectedTimeRange: 'ALL', // ALL | TODAY | WEEK | MONTH
-      selectedDateStr: '',      // YYYY-MM-DD
+      selectedTimeRange: 'ALL',
+      selectedDateStr: '',
       searchKeyword: '',
-      journalVisualMatchedIds: null, // Array of matched post IDs from 以圖搜圖
+      journalVisualMatchedIds: null,
       calYear: new Date().getFullYear(),
       calMonth: new Date().getMonth(),
       petSpeechIndex: 0,
       revealedSpoilers: new Set(),
 
-      // 學校行政專屬狀態
-      adminTasks: [], // [{ id, dept, title, summary, dateStr, completed, sourceFileName, sourceFileDataUrl, sourceFileMime, sourceRawText, evidenceImages, evidenceImageUrl, createdAt, updatedAt }]
+      adminTasks: [],
       adminSelectedDept: 'ALL',
       adminSelectedDateStr: '',
-      adminStatusFilter: 'ALL', // ALL | PENDING | TODAY | SOON | OVERDUE | DONE
+      adminStatusFilter: 'ALL',
       adminSearchKeyword: '',
-      adminVisualMatchedIds: null, // Set or Array of matched task IDs from 以圖搜圖
+      adminVisualMatchedIds: null,
       adminCalYear: new Date().getFullYear(),
       adminCalMonth: new Date().getMonth(),
       adminPetSpeechIdx: 0,
@@ -1619,7 +1614,7 @@
       pendingAiParsedQueue: [],
       currentConflictPair: null,
       editingAdminTaskId: null,
-      draftAdminPhotos: [], // [{ dataUrl, caption }]
+      draftAdminPhotos: [],
       draftAdminFileName: '',
       currentViewingDocTask: null,
       currentViewingDocBlobUrl: null,
@@ -1628,13 +1623,11 @@
       pendingDeletePostId: null,
       activeStaticBoardUploadKey: null,
 
-      // 燈箱狀態
       lightboxImages: [],
       lightboxIndex: 0,
       lightboxTitle: '',
       lightboxTouchStartX: 0,
 
-      // 雲端資料快取
       settings: {
         dbTitle: '我的靈感與資料整理牆',
         dbSubtitle: '每日功課、黑板紀錄與班級布告欄，歡迎家長與同學自由查閱 ✨',
@@ -1674,15 +1667,44 @@
         }
       },
       posts: [],
-      postImagesMap: {}, // { [postId]: [{ id, dataUrl, caption, order }] }
+      postImagesMap: {},
       db: null,
       appId: 'default-class-board',
       cloudReady: false
     };
 
-    // ==================== 預設示範文章（僅首次完全空白時載入） ====================
+    // ==================== 日期與預約排程輔助函式 ====================
+    function toLocalDateStr(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getPostTargetDateStr(post) {
+      if (post && post.postDateStr && /^\d{4}-\d{2}-\d{2}$/.test(post.postDateStr)) {
+        return post.postDateStr;
+      }
+      if (post && post.createdAt) {
+        return toLocalDateStr(new Date(post.createdAt));
+      }
+      return toLocalDateStr(new Date());
+    }
+
+    function isPostScheduledForFuture(post) {
+      const todayStr = toLocalDateStr(new Date());
+      return getPostTargetDateStr(post) > todayStr;
+    }
+
+    function getVisiblePostsForCurrentUser() {
+      if (APP_STATE.isAdmin) return APP_STATE.posts;
+      return APP_STATE.posts.filter(p => !isPostScheduledForFuture(p));
+    }
+
     function getDefaultSampleData() {
-      const todayIso = new Date().toISOString();
+      const now = new Date();
+      const todayIso = now.toISOString();
+      const todayStr = toLocalDateStr(now);
       return {
         posts: [
           {
@@ -1696,6 +1718,7 @@
             youtubeUrl: '',
             linkUrl: '',
             readCount: 12,
+            postDateStr: todayStr,
             createdAt: todayIso
           }
         ],
@@ -1735,13 +1758,6 @@
       const hh = String(d.getHours()).padStart(2, '0');
       const mm = String(d.getMinutes()).padStart(2, '0');
       return `${y}/${m}/${day} ${hh}:${mm}`;
-    }
-
-    function toLocalDateStr(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const d = String(dateObj.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
     }
 
     function extractYoutubeId(url) {
@@ -1853,7 +1869,6 @@
           const adminTasksCol = collection(APP_STATE.db, 'artifacts', APP_STATE.appId, 'public', 'data', 'adminTasks');
 
           try {
-            // 首次初始化檢查並累加全站瀏覽人次
             const snap = await getDoc(settingsRef);
             APP_STATE.cloudReady = true;
             if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
@@ -1870,7 +1885,6 @@
               await updateDoc(settingsRef, { viewCount: increment(1) }).catch(() => {});
             }
 
-            // 即時監聽網站設定
             onSnapshot(settingsRef, (docSnap) => {
               if (docSnap.exists()) {
                 APP_STATE.settings = { ...APP_STATE.settings, ...docSnap.data() };
@@ -1879,7 +1893,6 @@
               }
             }, (err) => console.warn('設定監聽權限提示:', err));
 
-            // 即時監聽文章列表
             onSnapshot(postsCol, (querySnap) => {
               const list = [];
               querySnap.forEach((d) => list.push({ id: d.id, ...d.data() }));
@@ -1888,7 +1901,6 @@
               renderAllUI();
             }, (err) => console.warn('文章監聽權限提示:', err));
 
-            // 即時監聽文章圖片（分檔儲存突破單檔 1MB 限制，支援不限張數）
             onSnapshot(imagesCol, (querySnap) => {
               const map = {};
               querySnap.forEach((d) => {
@@ -1906,7 +1918,6 @@
               renderArticlesStream();
             }, (err) => console.warn('圖片監聽權限提示:', err));
 
-            // 即時監聽學校行政事項（僅版主登入後使用）
             onSnapshot(adminTasksCol, (querySnap) => {
               const tList = [];
               querySnap.forEach((d) => tList.push({ id: d.id, ...d.data() }));
@@ -1915,7 +1926,6 @@
               if (APP_STATE.isAdmin) renderAdminWorkspace();
             }, (err) => console.warn('行政事項監聽提示:', err));
 
-            // 即時監聽與更新「在線人數」(presence)
             startOnlinePresenceTracking(user.uid);
           } catch (permErr) {
             console.warn('Firestore 權限尚未開放，自動切換本機模式:', permErr);
@@ -2022,13 +2032,14 @@
     function renderHeaderAndBanners() {
       document.getElementById('dbTitleDisplay').textContent = APP_STATE.settings.dbTitle || '我的靈感與資料整理牆';
       document.getElementById('dbSubtitleDisplay').textContent = APP_STATE.settings.dbSubtitle || '';
-      document.getElementById('viewCountDisplay').textContent = APP_STATE.settings.viewCount || 1;
+      document.getElementById('viewCountDisplay').textContent = APP_STATE.settings.viewCount ?? 1;
 
       const bannerEl = document.getElementById('topCategoryBanner');
       if (!bannerEl) return;
 
+      const visiblePosts = getVisiblePostsForCurrentUser();
       const sortedCats = [...(APP_STATE.settings.categories || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-      const allCount = APP_STATE.posts.length;
+      const allCount = visiblePosts.length;
       const isAllActive = APP_STATE.selectedCategoryId === 'ALL';
 
       let html = `
@@ -2043,7 +2054,7 @@
       `;
 
       sortedCats.forEach((cat) => {
-        const count = APP_STATE.posts.filter(p => p.categoryId === cat.id).length;
+        const count = visiblePosts.filter(p => p.categoryId === cat.id).length;
         const active = APP_STATE.selectedCategoryId === cat.id;
         html += `
           <button onclick="selectCategoryFilter('${escapeAttr(cat.id)}')"
@@ -2114,7 +2125,7 @@
       renderArticlesStream();
     };
 
-    // ==================== 3. Meromero Park 小寵物看板（純視窗版） ====================
+    // ==================== 3. Meromero Park 小寵物看板 ====================
     function getPetSvgMarkup(species) {
       if (species === 'matcha') {
         return `
@@ -2160,9 +2171,10 @@
       const nameEl = document.getElementById('petNameDisplay');
       const moodEl = document.getElementById('petMoodBadge');
       const spriteEl = document.getElementById('petSpriteWrapper');
+      const visiblePosts = getVisiblePostsForCurrentUser();
 
       if (nameEl) nameEl.textContent = cfg.name || '小書僮「麻糬」';
-      if (moodEl) moodEl.textContent = `已讀懂 ${APP_STATE.posts.length} 篇`;
+      if (moodEl) moodEl.textContent = `已讀懂 ${visiblePosts.length} 篇`;
       if (spriteEl) spriteEl.innerHTML = getPetSvgMarkup(cfg.species || 'mochi');
 
       triggerPetLearnAndSpeak(false);
@@ -2191,7 +2203,7 @@
       }
 
       sourceTag.textContent = '🤖 自動重點觀察';
-      const sorted = [...APP_STATE.posts].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      const sorted = [...getVisiblePostsForCurrentUser()].sort((a, b) => getPostTargetDateStr(b).localeCompare(getPostTargetDateStr(a)));
       if (sorted.length === 0) {
         bubbleText.textContent = '目前還沒有新文章喔！等老師發布聯絡簿後，我會幫大家整理重點！';
         return;
@@ -2206,7 +2218,7 @@
       bubbleText.textContent = speeches[APP_STATE.petSpeechIndex % speeches.length];
     };
 
-    // ==================== 7. 首頁釘選分類精選區（同一欄位左右並排格子，每分類只顯示最新 1 篇預覽，點擊前往該分類） ====================
+    // ==================== 4. 首頁釘選分類精選區 ====================
     function renderPinnedCategories() {
       const container = document.getElementById('pinnedCategoriesSection');
       if (!container) return;
@@ -2226,7 +2238,7 @@
         return;
       }
 
-      const sortedPosts = [...APP_STATE.posts].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      const sortedPosts = [...getVisiblePostsForCurrentUser()].sort((a, b) => getPostTargetDateStr(b).localeCompare(getPostTargetDateStr(a)));
 
       const cardsHtml = pinnedCats.map((cat) => {
         const catAllPosts = sortedPosts.filter(p => p.categoryId === cat.id);
@@ -2263,7 +2275,6 @@
             `}
             <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/15 group-hover:from-black/90 transition"></div>
 
-            <!-- 頂部：分類名稱膠囊 ＋ 文章總數 -->
             <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1.5">
               <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-bold bg-vocus-coral text-white shadow-2xs truncate">
                 📌 ${escapeHtml(cat.name)}
@@ -2273,10 +2284,9 @@
               </span>
             </div>
 
-            <!-- 底部：最新一篇日期與標題預覽 -->
             <div class="absolute bottom-3 left-3 right-3 space-y-1">
               <div class="flex items-center gap-1.5 text-[11px] sm:text-xs text-amber-200/95 font-medium">
-                <span>最新 · ${formatDateTime(latestPost.createdAt).split(' ')[0]}</span>
+                <span>最新 · ${getPostTargetDateStr(latestPost).replace(/-/g, '/')}</span>
                 ${imgs.length > 0 ? `<span>· 🖼️ ${imgs.length} 張</span>` : ''}
               </div>
               <h4 class="font-cute text-base sm:text-[17px] font-bold text-white line-clamp-2 drop-shadow">
@@ -2350,7 +2360,7 @@
       showToast('已儲存小寵物設定並同步給所有訪客！', '🐾');
     };
 
-    // ==================== 4. 當月月曆與日期反查 ====================
+    // ==================== 5. 當月月曆與紅點日期反查 ====================
     function renderCalendar() {
       const label = document.getElementById('calendarHeaderLabel');
       const grid = document.getElementById('calendarDaysGrid');
@@ -2366,10 +2376,8 @@
       }
 
       const postDatesSet = new Set();
-      APP_STATE.posts.forEach((p) => {
-        if (p.createdAt) {
-          postDatesSet.add(toLocalDateStr(new Date(p.createdAt)));
-        }
+      getVisiblePostsForCurrentUser().forEach((p) => {
+        postDatesSet.add(getPostTargetDateStr(p));
       });
 
       const firstWeekday = new Date(y, m, 1).getDay();
@@ -2399,7 +2407,7 @@
         html += `
           <button type="button" onclick="toggleDateFilter('${dStr}')" class="${cls}">
             <span>${day}</span>
-            <span class="w-1.5 h-1.5 rounded-full mt-0.5 ${hasPosts ? (isSelected ? 'bg-white' : 'bg-vocus-sage') : 'opacity-0'}"></span>
+            <span class="w-1.5 h-1.5 rounded-full mt-0.5 ${hasPosts ? (isSelected ? 'bg-white' : 'bg-rose-500') : 'opacity-0'}"></span>
           </button>
         `;
       }
@@ -2440,7 +2448,7 @@
       renderArticlesStream();
     };
 
-    // ==================== 5. 看板提醒事項 ====================
+    // ==================== 6. 看板提醒事項 ====================
     function renderReminders() {
       const listEl = document.getElementById('remindersList');
       if (!listEl) return;
@@ -2496,7 +2504,7 @@
       showToast('已刪除提醒事項', '🗑️');
     };
 
-    // ==================== 6. 左側三個固定圖片看板（功課表 / 學期行事曆 / 社團總表） ====================
+    // ==================== 7. 左側三個固定圖片看板 ====================
     function renderLeftStaticBoards() {
       const boards = [
         { key: 'timetable',        emoji: '📅', title: '功課表',     emptyLabel: '功課表' },
@@ -2625,9 +2633,10 @@
       showToast(`已開始下載「${titles[key]}」`, '📥');
     };
 
-    // ==================== 8. 右側文章列表流（含批次打包下載、列印本篇、防偷看遮罩與自動累計已讀） ====================
+    // ==================== 8. 右側文章列表流（含預約排程區與紅點日期篩選） ====================
     function renderArticlesStream() {
       const container = document.getElementById('articlesStreamContainer');
+      const schedBanner = document.getElementById('scheduledPostsStreamBanner');
       const titleEl = document.getElementById('streamSectionTitle');
       const backBtn = document.getElementById('backToAllCategoriesBtn');
       const timeBadge = document.getElementById('activeTimeRangeBadge');
@@ -2636,7 +2645,54 @@
       const datePillText = document.getElementById('activeDateFilterText');
       if (!container) return;
 
-      // 更新標題與篩選徽章
+      // 預約排程橫幅（僅版主登入可見）
+      if (schedBanner) {
+        const scheduledList = APP_STATE.posts
+          .filter(p => isPostScheduledForFuture(p))
+          .sort((a, b) => getPostTargetDateStr(a).localeCompare(getPostTargetDateStr(b)));
+
+        if (APP_STATE.isAdmin && scheduledList.length > 0) {
+          schedBanner.classList.remove('hidden');
+          schedBanner.innerHTML = `
+            <div class="rounded-3xl bg-amber-50/95 border border-amber-200 p-4 sm:p-5 shadow-2xs space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-lg">⏰</span>
+                  <h3 class="font-cute text-base sm:text-lg font-bold text-amber-950">預約排程中的文章（共 ${scheduledList.length} 篇，日期未到前訪客不可見）</h3>
+                </div>
+                <button type="button" onclick="openScheduledPostCreator()"
+                  class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-vocus-coral hover:bg-vocus-coralHover text-white shadow-2xs cursor-pointer">
+                  ＋ 新增預約文章
+                </button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                ${scheduledList.map(sp => `
+                  <div class="bg-white rounded-2xl border border-amber-200/80 p-3.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold text-vocus-coral">📅 預計發布日：${escapeHtml(getPostTargetDateStr(sp))}</div>
+                      <div class="font-cute font-bold text-sm sm:text-base text-vocus-ink truncate">${escapeHtml(sp.title)}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" onclick="publishScheduledPostNow('${escapeAttr(sp.id)}')"
+                        class="px-2.5 py-1 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-vocus-sage border border-emerald-200 cursor-pointer">
+                        立即發布
+                      </button>
+                      <button type="button" onclick="openPostModal('${escapeAttr(sp.id)}')"
+                        class="px-2.5 py-1 rounded-xl text-xs font-semibold bg-vocus-soft hover:bg-orange-100 text-vocus-ink cursor-pointer">
+                        編輯
+                      </button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        } else {
+          schedBanner.classList.add('hidden');
+          schedBanner.innerHTML = '';
+        }
+      }
+
       if (APP_STATE.selectedCategoryId === 'ALL') {
         titleEl.textContent = '全部文章列表';
         if (backBtn) backBtn.classList.add('hidden');
@@ -2660,19 +2716,18 @@
 
       if (APP_STATE.selectedDateStr) {
         datePill.classList.remove('hidden');
-        datePillText.textContent = APP_STATE.selectedDateStr;
+        datePillText.textContent = `📅 ${APP_STATE.selectedDateStr}`;
       } else {
         datePill.classList.add('hidden');
       }
 
-      // 過濾文章
       const now = new Date();
       const todayStr = toLocalDateStr(now);
-      const sevenDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6).getTime();
-      const thirtyDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29).getTime();
+      const sevenDaysAgoStr = toLocalDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6));
+      const thirtyDaysAgoStr = toLocalDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29));
       const kw = APP_STATE.searchKeyword.trim().toLowerCase();
 
-      const filtered = APP_STATE.posts.filter((post) => {
+      const filtered = getVisiblePostsForCurrentUser().filter((post) => {
         if (APP_STATE.journalVisualMatchedIds && Array.isArray(APP_STATE.journalVisualMatchedIds)) {
           if (!APP_STATE.journalVisualMatchedIds.includes(post.id)) return false;
         }
@@ -2680,31 +2735,32 @@
           return false;
         }
 
-        const pDate = new Date(post.createdAt);
+        const targetDateStr = getPostTargetDateStr(post);
         if (APP_STATE.selectedDateStr) {
-          if (toLocalDateStr(pDate) !== APP_STATE.selectedDateStr) return false;
+          if (targetDateStr !== APP_STATE.selectedDateStr) return false;
         } else if (APP_STATE.selectedTimeRange === 'TODAY') {
-          if (toLocalDateStr(pDate) !== todayStr) return false;
+          if (targetDateStr !== todayStr) return false;
         } else if (APP_STATE.selectedTimeRange === 'WEEK') {
-          if (pDate.getTime() < sevenDaysAgo) return false;
+          if (targetDateStr < sevenDaysAgoStr || targetDateStr > todayStr) return false;
         } else if (APP_STATE.selectedTimeRange === 'MONTH') {
-          if (pDate.getTime() < thirtyDaysAgo) return false;
+          if (targetDateStr < thirtyDaysAgoStr || targetDateStr > todayStr) return false;
         }
 
         if (kw) {
           const imgs = APP_STATE.postImagesMap[post.id] || [];
           const captionsText = imgs.map(im => im.caption || '').join(' ').toLowerCase();
-          const haystack = `${post.title || ''} ${post.content || ''} ${captionsText}`.toLowerCase();
+          const haystack = `${post.title || ''} ${post.content || ''} ${captionsText} ${targetDateStr}`.toLowerCase();
           if (!haystack.includes(kw)) return false;
         }
         return true;
       });
 
-      // 排序：置頂優先，其次由新到舊（最新在最上方，最舊在最下方）
       filtered.sort((a, b) => {
         if (Boolean(a.isPinnedTop) !== Boolean(b.isPinnedTop)) {
           return a.isPinnedTop ? -1 : 1;
         }
+        const dateCmp = getPostTargetDateStr(b).localeCompare(getPostTargetDateStr(a));
+        if (dateCmp !== 0) return dateCmp;
         return new Date(b.createdAt) - new Date(a.createdAt);
       });
 
@@ -2728,8 +2784,9 @@
         const imgs = APP_STATE.postImagesMap[post.id] || [];
         const isSpoilerLocked = post.isSpoiler && !APP_STATE.revealedSpoilers.has(post.id);
         const readCount = post.readCount || 0;
+        const postDateLabel = getPostTargetDateStr(post).replace(/-/g, '/');
+        const isScheduled = isPostScheduledForFuture(post);
 
-        // 橫向滑動多圖畫廊
         let galleryHtml = '';
         if (imgs.length > 0) {
           if (isSpoilerLocked) {
@@ -2773,7 +2830,6 @@
           }
         }
 
-        // YouTube 嵌入
         const ytId = extractYoutubeId(post.youtubeUrl);
         const youtubeHtml = ytId ? `
           <div class="mt-4 rounded-2xl overflow-hidden border border-vocus-border aspect-video bg-black">
@@ -2782,7 +2838,6 @@
           </div>
         ` : '';
 
-        // 外部連結卡片
         const linkHtml = post.linkUrl ? `
           <a href="${escapeAttr(post.linkUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()"
             class="mt-4 flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-vocus-bg hover:bg-vocus-soft border border-vocus-border transition">
@@ -2797,9 +2852,13 @@
         return `
           <article id="article_card_${escapeAttr(post.id)}" onclick="recordPostAutoRead('${escapeAttr(post.id)}')"
             class="rounded-3xl border p-5 sm:p-6 shadow-vocus transition hover:shadow-md cursor-pointer ${cardTheme}">
-            <!-- 頂部標籤與功能按鈕列 -->
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div class="flex items-center gap-2 flex-wrap">
+                ${isScheduled ? `
+                  <span class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs sm:text-sm font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                    ⏰ 預約排程中（預計 ${postDateLabel} 公開）
+                  </span>
+                ` : ''}
                 ${post.isPinnedTop ? `
                   <span class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs sm:text-sm font-bold bg-amber-100 text-amber-800 border border-amber-200">
                     📌 置頂重要布告
@@ -2809,37 +2868,30 @@
                   class="px-3.5 py-1 rounded-full text-xs sm:text-sm font-medium bg-vocus-soft hover:bg-orange-100/70 text-vocus-ink transition cursor-pointer">
                   ${escapeHtml(catName)}
                 </button>
-                <span class="text-sm text-vocus-sub">${formatDateTime(post.createdAt)}</span>
+                <span class="text-sm font-medium text-vocus-coral">📅 ${postDateLabel}</span>
               </div>
 
               <div class="flex items-center gap-1.5 flex-wrap">
-                <!-- 批次打包下載本篇全部照片（當文章有附圖時顯示） -->
                 ${imgs.length > 0 ? `
                   <button type="button" onclick="event.stopPropagation(); batchDownloadPostImages('${escapeAttr(post.id)}')"
-                    title="將本篇全部 ${imgs.length} 張高清照片一次打包下載保存"
                     class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-orange-50 hover:bg-orange-100 text-vocus-coral border border-orange-200/80 transition cursor-pointer">
                     <span>📥</span>
                     <span>打包下載 (${imgs.length}張)</span>
                   </button>
                 ` : ''}
 
-                <!-- 列印 / 匯出本篇聯絡簿與作業 -->
                 <button type="button" onclick="event.stopPropagation(); printSinglePost('${escapeAttr(post.id)}')"
-                  title="排版成乾淨 A4 聯絡簿清單列印或存為 PDF"
                   class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-white/95 hover:bg-vocus-soft text-vocus-ink border border-vocus-border transition cursor-pointer">
                   <span>🖨️</span>
                   <span>列印本篇</span>
                 </button>
 
-                <!-- 一鍵複製 LINE 聯絡簿文字 -->
                 <button type="button" onclick="event.stopPropagation(); copyPostSummaryForLine('${escapeAttr(post.id)}')"
-                  title="複製標題、日期與頁碼清單貼至班級群組"
                   class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-white/95 hover:bg-vocus-soft text-vocus-sub hover:text-vocus-ink border border-vocus-border transition cursor-pointer">
                   <i data-lucide="copy" class="w-4 h-4 text-vocus-sage"></i>
                   <span>複製摘要</span>
                 </button>
 
-                <!-- 版主專屬編輯與刪除按鈕 -->
                 ${APP_STATE.isAdmin ? `
                   <button type="button" onclick="event.stopPropagation(); openPostModal('${escapeAttr(post.id)}')"
                     class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-white hover:bg-orange-50 text-vocus-coral border border-vocus-border transition cursor-pointer">
@@ -2855,12 +2907,10 @@
               </div>
             </div>
 
-            <!-- 文章標題（老花友善放大級距） -->
             <h3 class="font-cute text-xl sm:text-[26px] font-bold text-vocus-ink leading-snug">
               ${escapeHtml(post.title)}
             </h3>
 
-            <!-- 文章內文（老花友善清晰行距） -->
             ${post.content ? `
               <div class="mt-3.5 text-base sm:text-[18px] text-vocus-ink/90 whitespace-pre-line leading-[1.85]">
                 ${linkifyText(post.content)}
@@ -2871,7 +2921,6 @@
             ${youtubeHtml}
             ${linkHtml}
 
-            <!-- 底部：自動累計已讀人次紀錄列（無互動按鈕，點擊文章閱讀即自動增加） -->
             <div class="mt-5 pt-3.5 border-t border-vocus-border/70 flex flex-wrap items-center justify-between gap-2 text-sm text-vocus-sub">
               <span>點擊文章或圖片檢視內容即自動累計閱讀紀錄 ✨</span>
               <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-vocus-soft/90 text-vocus-ink font-medium">
@@ -2886,7 +2935,6 @@
       lucide.createIcons();
     }
 
-    // 自動累計文章已讀人次（不設防呆，重複點擊閱讀皆會累加）
     window.recordPostAutoRead = async function (postId) {
       const target = APP_STATE.posts.find(p => p.id === postId);
       if (!target) return;
@@ -2918,7 +2966,6 @@
       openLightbox(imgs, imgIndex, post?.title || '圖片檢視');
     };
 
-    // 批次打包下載本篇全部照片
     window.batchDownloadPostImages = async function (postId) {
       const post = APP_STATE.posts.find(p => p.id === postId);
       if (!post) return;
@@ -2996,7 +3043,6 @@
       });
     };
 
-    // 列印 / 匯出本篇聯絡簿與作業（A4 乾淨學習單排版）
     window.printSinglePost = function (postId) {
       const post = APP_STATE.posts.find(p => p.id === postId);
       if (!post) return;
@@ -3037,7 +3083,7 @@
               <div class="meta">${escapeHtml(APP_STATE.settings.dbTitle)} · 聯絡簿與作業清單</div>
               <h1>${escapeHtml(post.title)}</h1>
             </div>
-            <div class="meta">發布時間：${formatDateTime(post.createdAt)}</div>
+            <div class="meta">日期：${getPostTargetDateStr(post)}</div>
           </div>
           <div class="content">${escapeHtml(post.content || '（請對照下方附圖完成今日作業）')}</div>
           ${imgsHtml}
@@ -3059,7 +3105,7 @@
       const captions = imgs.filter(i => i.caption).map(i => `• ${i.caption}`).join('\n');
       const summary = [
         `📒【${post.title}】`,
-        `🗓️ 時間：${formatDateTime(post.createdAt)}`,
+        `🗓️ 日期：${getPostTargetDateStr(post)}`,
         post.content ? `\n${post.content}` : '',
         captions ? `\n🖼️ 附圖清單：\n${captions}` : '',
         `\n🔗 完整照片請點網址查看：${window.location.href}`
@@ -3105,7 +3151,8 @@
       const file = event.target.files?.[0];
       if (!file) return;
 
-      if (APP_STATE.posts.length === 0) {
+      const visiblePosts = getVisiblePostsForCurrentUser();
+      if (visiblePosts.length === 0) {
         showToast('目前還沒有任何文章可比對喔！', 'ℹ️');
         event.target.value = '';
         return;
@@ -3125,7 +3172,7 @@
         const catMap = {};
         (APP_STATE.settings.categories || []).forEach(c => { catMap[c.id] = c.name; });
 
-        const catalogText = APP_STATE.posts.map(p => {
+        const catalogText = visiblePosts.map(p => {
           const imgs = APP_STATE.postImagesMap[p.id] || [];
           const captions = imgs.map(im => im.caption || '').filter(Boolean).join('、');
           return `- ID: "${p.id}" | 分類: ${catMap[p.categoryId] || '未分類'} | 標題: ${p.title} | 內文: ${(p.content || '').slice(0, 120)} | 照片註解: ${captions}`;
@@ -3166,7 +3213,7 @@
         if (!response.ok) throw new Error('以圖搜圖服務暫時忙碌');
         const result = await response.json();
         const parsed = JSON.parse(result?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
-        const validIds = (parsed.matchedIds || []).filter(id => APP_STATE.posts.some(p => p.id === id));
+        const validIds = (parsed.matchedIds || []).filter(id => visiblePosts.some(p => p.id === id));
 
         if (validIds.length > 0) {
           APP_STATE.journalVisualMatchedIds = validIds;
@@ -3420,7 +3467,6 @@
 
       document.getElementById('adminBadgePill').classList.toggle('hidden', !isAdmin);
 
-      // 僅版主登入後才顯示「📒 聯絡簿 / 🏫 學校行政」書籤切換列
       const tabsWrap = document.getElementById('adminWorkspaceTabs');
       tabsWrap.classList.toggle('hidden', !isAdmin);
       tabsWrap.classList.toggle('inline-flex', isAdmin);
@@ -3437,7 +3483,6 @@
         }
       }
 
-      // 切換聯絡簿 vs 學校行政的頂部橫幅與雙欄工作區
       document.getElementById('journalTopNav').classList.toggle('hidden', isAdminTab);
       document.getElementById('adminTopNav').classList.toggle('hidden', !isAdminTab);
       document.getElementById('journalWorkspaceView').classList.toggle('hidden', isAdminTab);
@@ -3488,48 +3533,99 @@
         el.setAttribute('draggable', isAdmin ? 'true' : 'false');
       });
 
-      renderReminders();
-      renderLeftStaticBoards();
-      renderArticlesStream();
-      if (isAdmin) renderAdminWorkspace();
-      lucide.createIcons();
+      renderAllUI();
     }
 
     window.openBackendModal = function () {
       document.getElementById('backendDbTitleInput').value = APP_STATE.settings.dbTitle || '';
       document.getElementById('backendDbSubtitleInput').value = APP_STATE.settings.dbSubtitle || '';
-      document.getElementById('backendNewPasswordInput').value = '';
-      document.getElementById('backendPasswordHintInput').value = APP_STATE.settings.passwordHint || '';
-      const vcText = document.getElementById('backendViewCountText');
-      if (vcText) vcText.textContent = String(APP_STATE.settings.viewCount ?? 0);
       renderBackendCategoriesList();
+      renderBackendScheduledPostsList();
       document.getElementById('backendModal').classList.remove('hidden');
-    };
-
-    window.resetSiteViewCountToZero = async function () {
-      APP_STATE.settings.viewCount = 0;
-      const mainVc = document.getElementById('viewCountDisplay');
-      const modalVc = document.getElementById('backendViewCountText');
-      if (mainVc) mainVc.textContent = '0';
-      if (modalVc) modalVc.textContent = '0';
-      await persistSettingsToCloud();
-      showToast('已將累積瀏覽人次歸零並同步至雲端！', '🔄');
+      lucide.createIcons();
     };
 
     window.closeBackendModal = function () {
       document.getElementById('backendModal').classList.add('hidden');
     };
 
-    window.openPasswordSettingsModal = function () {
-      const modal = document.getElementById('passwordSettingsModal');
-      if (!modal) {
-        showToast('視窗載入中，請重新整理頁面後再試一次', '⚠️');
+    function renderBackendScheduledPostsList() {
+      const listEl = document.getElementById('backendScheduledPostsList');
+      if (!listEl) return;
+
+      const scheduled = APP_STATE.posts
+        .filter(p => isPostScheduledForFuture(p))
+        .sort((a, b) => getPostTargetDateStr(a).localeCompare(getPostTargetDateStr(b)));
+
+      if (scheduled.length === 0) {
+        listEl.innerHTML = `
+          <div class="rounded-2xl border border-dashed border-vocus-border bg-vocus-bg/70 p-3.5 text-center text-xs sm:text-sm text-vocus-sub">
+            目前沒有排程中的文章（點擊上方「加入預約文章排程」可預排未來 2 週內的聯絡簿）
+          </div>
+        `;
         return;
       }
+
+      listEl.innerHTML = scheduled.map(p => `
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-amber-50/70 border border-amber-200">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-vocus-coral">📅 預計發布：${escapeHtml(getPostTargetDateStr(p))}</div>
+            <div class="font-cute font-bold text-sm sm:text-base text-vocus-ink truncate">${escapeHtml(p.title)}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="publishScheduledPostNow('${escapeAttr(p.id)}')"
+              class="px-3 py-1 rounded-xl text-xs font-semibold bg-vocus-sage text-white hover:opacity-90 cursor-pointer">
+              立即發布
+            </button>
+            <button type="button" onclick="closeBackendModal(); openPostModal('${escapeAttr(p.id)}')"
+              class="px-3 py-1 rounded-xl text-xs font-semibold bg-white border border-vocus-border text-vocus-ink hover:bg-vocus-soft cursor-pointer">
+              預覽/編輯
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.publishScheduledPostNow = async function (postId) {
+      const post = APP_STATE.posts.find(p => p.id === postId);
+      if (!post) return;
+      const todayStr = toLocalDateStr(new Date());
+      post.postDateStr = todayStr;
+      post.createdAt = new Date().toISOString();
+      saveToLocalBackup();
+
+      if (APP_STATE.cloudReady && APP_STATE.db) {
+        try {
+          const postRef = doc(APP_STATE.db, 'artifacts', APP_STATE.appId, 'public', 'data', 'posts', postId);
+          await updateDoc(postRef, { postDateStr: todayStr, createdAt: post.createdAt });
+        } catch (err) {
+          console.error('提前發布失敗:', err);
+        }
+      }
+      renderBackendScheduledPostsList();
+      renderAllUI();
+      showToast('已將預約文章提前為今日公開發布！', '🎉');
+    };
+
+    window.resetSiteViewCountToZero = async function () {
+      APP_STATE.settings.viewCount = 0;
+      const mainVc = document.getElementById('viewCountDisplay');
+      const pwdModalVc = document.getElementById('pwdModalViewCountText');
+      if (mainVc) mainVc.textContent = '0';
+      if (pwdModalVc) pwdModalVc.textContent = '0';
+      await persistSettingsToCloud();
+      showToast('已將累積瀏覽人次一鍵歸零並同步至雲端！', '🔄');
+    };
+
+    window.openPasswordSettingsModal = function () {
+      const modal = document.getElementById('passwordSettingsModal');
+      if (!modal) return;
       const pwdInput = document.getElementById('quickModalNewPasswordInput');
       const hintInput = document.getElementById('quickModalPasswordHintInput');
+      const vcText = document.getElementById('pwdModalViewCountText');
       if (pwdInput) pwdInput.value = '';
       if (hintInput) hintInput.value = APP_STATE.settings.passwordHint || '';
+      if (vcText) vcText.textContent = String(APP_STATE.settings.viewCount ?? 0);
       modal.classList.remove('hidden');
       modal.style.display = 'flex';
       if (hintInput) setTimeout(() => hintInput.focus(), 80);
@@ -3625,13 +3721,9 @@
     window.saveBackendSettings = async function () {
       const newTitle = document.getElementById('backendDbTitleInput').value.trim();
       const newSub = document.getElementById('backendDbSubtitleInput').value.trim();
-      const newPwd = document.getElementById('backendNewPasswordInput').value.trim();
-      const newHint = document.getElementById('backendPasswordHintInput').value.trim();
 
       if (newTitle) APP_STATE.settings.dbTitle = newTitle;
       APP_STATE.settings.dbSubtitle = newSub;
-      if (newPwd) APP_STATE.settings.adminPassword = newPwd;
-      APP_STATE.settings.passwordHint = newHint;
 
       closeBackendModal();
       renderAllUI();
@@ -3639,7 +3731,7 @@
       showToast('後台設定已儲存並同步至雲端！', '🎉');
     };
 
-    // ==================== 12. 新增 / 編輯文章（無張數上限、圖片旋轉 90° 與拖曳排序） ====================
+    // ==================== 12. 新增 / 編輯文章（含日期選擇與最多 2 週預約排程） ====================
     function compressImageToDataUrl(file, maxDim = 1400, quality = 0.82) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -3689,9 +3781,38 @@
       });
     }
 
-    window.openPostModal = function (postId = null) {
+    window.updatePostScheduleHint = function () {
+      const dateInput = document.getElementById('postDateInput');
+      const hintBox = document.getElementById('postSchedulePreviewHint');
+      const submitText = document.getElementById('savePostSubmitText');
+      if (!dateInput || !hintBox || !submitText) return;
+
+      const todayStr = toLocalDateStr(new Date());
+      const val = dateInput.value || todayStr;
+      if (val > todayStr) {
+        hintBox.innerHTML = `⏰ <strong>預約排程模式：</strong>此文章將於 <strong>${val}</strong> 當天自動對家長公開（在此之前僅版主後台可見）。`;
+        submitText.textContent = '加入預約文章排程';
+      } else {
+        hintBox.innerHTML = `📅 <strong>立即發布模式：</strong>文章將對應至左側月曆 <strong>${val}</strong> 並顯示紅點，儲存後立即對訪客公開！`;
+        submitText.textContent = '儲存並發布文章';
+      }
+    };
+
+    window.openScheduledPostCreator = function () {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      openPostModal(null, toLocalDateStr(tomorrow));
+    };
+
+    window.openPostModal = function (postId = null, presetDateStr = '') {
       APP_STATE.editingPostId = postId;
       const catSelect = document.getElementById('postCategorySelect');
+      const dateInput = document.getElementById('postDateInput');
+
+      const now = new Date();
+      const maxTwoWeeks = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 14);
+      dateInput.max = toLocalDateStr(maxTwoWeeks);
+
       catSelect.innerHTML = (APP_STATE.settings.categories || [])
         .map(c => `<option value="${escapeAttr(c.id)}">${escapeHtml(c.name)}</option>`)
         .join('');
@@ -3701,6 +3822,7 @@
         if (!post) return;
         document.getElementById('postModalHeading').textContent = '編輯文章 / 補充照片';
         catSelect.value = post.categoryId;
+        dateInput.value = getPostTargetDateStr(post);
         document.getElementById('postColorSelect').value = post.color || 'white';
         document.getElementById('postTitleInput').value = post.title || '';
         document.getElementById('postContentInput').value = post.content || '';
@@ -3710,7 +3832,8 @@
         document.getElementById('postLinkUrlInput').value = post.linkUrl || '';
         APP_STATE.draftImages = (APP_STATE.postImagesMap[postId] || []).map(im => ({ ...im }));
       } else {
-        document.getElementById('postModalHeading').textContent = '發布新文章 / 功課紀錄';
+        document.getElementById('postModalHeading').textContent = presetDateStr ? '加入預約文章排程（最多未來 2 週）' : '發布新文章 / 功課紀錄';
+        dateInput.value = presetDateStr || APP_STATE.selectedDateStr || toLocalDateStr(now);
         document.getElementById('postColorSelect').value = 'white';
         document.getElementById('postTitleInput').value = '';
         document.getElementById('postContentInput').value = '';
@@ -3721,6 +3844,7 @@
         APP_STATE.draftImages = [];
       }
 
+      updatePostScheduleHint();
       renderDraftImagesGrid();
       document.getElementById('postEditorModal').classList.remove('hidden');
     };
@@ -3801,9 +3925,7 @@
     }
 
     let draggingDraftImgIndex = null;
-    window.handleDraftImgDragStart = function (e, idx) {
-      draggingDraftImgIndex = idx;
-    };
+    window.handleDraftImgDragStart = function (e, idx) { draggingDraftImgIndex = idx; };
     window.handleDraftImgDrop = function (e, targetIdx) {
       e.preventDefault();
       if (draggingDraftImgIndex === null || draggingDraftImgIndex === targetIdx) return;
@@ -3845,6 +3967,17 @@
       btn.disabled = true;
 
       try {
+        const now = new Date();
+        const todayStr = toLocalDateStr(now);
+        const maxDateStr = toLocalDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 14));
+        const chosenDateStr = document.getElementById('postDateInput').value || todayStr;
+
+        if (chosenDateStr > maxDateStr) {
+          showToast('預約排程最多只能設定未來 14 天（兩週內）喔！', '⚠️');
+          btn.disabled = false;
+          return;
+        }
+
         const isEdit = Boolean(APP_STATE.editingPostId);
         const postId = isEdit ? APP_STATE.editingPostId : ('post_' + Date.now());
         const existing = isEdit ? APP_STATE.posts.find(p => p.id === postId) : null;
@@ -3852,6 +3985,7 @@
         const postObj = {
           id: postId,
           categoryId: document.getElementById('postCategorySelect').value,
+          postDateStr: chosenDateStr,
           color: document.getElementById('postColorSelect').value,
           title: document.getElementById('postTitleInput').value.trim(),
           content: document.getElementById('postContentInput').value.trim(),
@@ -3860,7 +3994,7 @@
           youtubeUrl: document.getElementById('postYoutubeInput').value.trim(),
           linkUrl: document.getElementById('postLinkUrlInput').value.trim(),
           readCount: existing ? (existing.readCount || 0) : 0,
-          createdAt: existing ? existing.createdAt : new Date().toISOString()
+          createdAt: existing ? existing.createdAt : new Date(chosenDateStr + 'T08:00:00').toISOString()
         };
 
         const orderedImages = APP_STATE.draftImages.map((im, idx) => ({
@@ -3871,7 +4005,6 @@
           order: idx
         }));
 
-        // 更新本機狀態
         if (isEdit) {
           APP_STATE.posts = APP_STATE.posts.map(p => p.id === postId ? postObj : p);
         } else {
@@ -3881,7 +4014,6 @@
         APP_STATE.postImagesMap[postId] = orderedImages;
         saveToLocalBackup();
 
-        // 同步至雲端
         if (APP_STATE.cloudReady && APP_STATE.db) {
           const postRef = doc(APP_STATE.db, 'artifacts', APP_STATE.appId, 'public', 'data', 'posts', postId);
           await setDoc(postRef, postObj);
@@ -3901,7 +4033,11 @@
 
         closePostModal();
         renderAllUI();
-        showToast(isEdit ? '文章與照片順序已更新！' : '新文章已發布並同步至雲端！', '🎉');
+        if (chosenDateStr > todayStr) {
+          showToast(`已加入預約排程！將於 ${chosenDateStr} 自動發布`, '⏰');
+        } else {
+          showToast(isEdit ? '文章與月曆日期已更新！' : '新文章已發布並同步至月曆紅點！', '🎉');
+        }
       } catch (err) {
         console.error('儲存文章失敗:', err);
         showToast('儲存時發生錯誤，請稍後再試', '⚠️');
@@ -3910,7 +4046,7 @@
       }
     };
 
-    // ==================== 13. 刪除文章 ====================
+    // ==================== 13. 刪除文章與一鍵清空 ====================
     window.askDeletePost = function (postId) {
       APP_STATE.pendingDeletePostId = postId;
       document.getElementById('confirmDeleteModal').classList.remove('hidden');
@@ -3947,7 +4083,6 @@
       showToast('已刪除文章', '🗑️');
     };
 
-    // ==================== 13-2. 新學期 / 新班級重置（一鍵清空全部文章＋密碼防呆） ====================
     window.openDeleteAllPostsModal = function () {
       const count = APP_STATE.posts.length;
       if (count === 0) {
@@ -3982,20 +4117,17 @@
         const oldPosts = [...APP_STATE.posts];
         const allOldImages = Object.values(APP_STATE.postImagesMap).flat();
 
-        // 清空本機狀態與備援
         APP_STATE.posts = [];
         APP_STATE.postImagesMap = {};
         APP_STATE.revealedSpoilers.clear();
         APP_STATE.selectedDateStr = '';
         saveToLocalBackup();
 
-        // 同步從雲端批次刪除所有文章與圖片文件
         if (APP_STATE.cloudReady && APP_STATE.db) {
           const refsToDelete = [
             ...oldPosts.map(p => doc(APP_STATE.db, 'artifacts', APP_STATE.appId, 'public', 'data', 'posts', p.id)),
             ...allOldImages.map(im => doc(APP_STATE.db, 'artifacts', APP_STATE.appId, 'public', 'data', 'postImages', im.id))
           ];
-          // Firestore writeBatch 單批上限 500 筆，分段安全刪除
           for (let i = 0; i < refsToDelete.length; i += 400) {
             const chunk = refsToDelete.slice(i, i + 400);
             const batch = writeBatch(APP_STATE.db);
@@ -4016,15 +4148,22 @@
       }
     };
 
-    // ==================== 14. 學校行政分頁完整邏輯（僅管理者可見 ＋ AI 一鍵解析與重複覆蓋提示） ====================
+    // ==================== 14. 學校行政分頁完整邏輯（含未來兩週預約工作排程與紅點日曆） ====================
     function renderAdminWorkspace() {
       if (!APP_STATE.isAdmin) return;
 
-      // 預設快速輸入日期為今天
       const quickDateEl = document.getElementById('quickAdminDateInput');
       if (quickDateEl && !quickDateEl.value) {
         quickDateEl.value = toLocalDateStr(new Date());
       }
+
+      // 更新「預約兩週工作」徽章數量
+      const now = new Date();
+      const todayStr = toLocalDateStr(now);
+      const twoWeeksStr = toLocalDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 14));
+      const twoWeekTasks = APP_STATE.adminTasks.filter(t => t.dateStr && t.dateStr > todayStr && t.dateStr <= twoWeeksStr);
+      const twoWeekBadge = document.getElementById('adminTwoWeekCountBadge');
+      if (twoWeekBadge) twoWeekBadge.textContent = String(twoWeekTasks.length);
 
       renderAdminDeptBanner();
       renderAdminTimeFilterBar();
@@ -4034,6 +4173,61 @@
       renderAdminTasksStream();
       lucide.createIcons();
     }
+
+    window.openAdminTwoWeekScheduleModal = function () {
+      const listEl = document.getElementById('adminTwoWeekScheduleList');
+      if (!listEl) return;
+
+      const now = new Date();
+      const todayStr = toLocalDateStr(now);
+      const twoWeeksStr = toLocalDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 14));
+      const upcoming = APP_STATE.adminTasks
+        .filter(t => t.dateStr && t.dateStr > todayStr && t.dateStr <= twoWeeksStr)
+        .sort((a, b) => a.dateStr.localeCompare(b.dateStr));
+
+      if (upcoming.length === 0) {
+        listEl.innerHTML = `
+          <div class="rounded-2xl border border-dashed border-vocus-border bg-vocus-bg/70 p-6 text-center text-sm text-vocus-sub">
+            未來兩週內目前還沒有預約的處室工作喔！點擊右上角「＋ 新增兩週內預約工作」即可預先排程。
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = upcoming.map(t => `
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-2xl bg-vocus-bg border border-vocus-border">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 text-xs font-bold text-vocus-coral">
+                <span>📅 ${escapeHtml(t.dateStr)}</span>
+                <span class="px-2 py-0.5 rounded-full bg-white border border-vocus-border text-vocus-ink">【${escapeHtml(t.dept)}】</span>
+              </div>
+              <div class="font-cute font-bold text-base text-vocus-ink mt-0.5">${escapeHtml(t.title)}</div>
+              ${t.summary ? `<div class="text-xs text-vocus-sub truncate mt-0.5">${escapeHtml(t.summary)}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="closeAdminTwoWeekScheduleModal(); openAdminArticleEditorModal('${escapeAttr(t.id)}')"
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-vocus-border text-vocus-ink hover:bg-orange-50 cursor-pointer">
+                編輯
+              </button>
+              <button type="button" onclick="deleteAdminTaskItem('${escapeAttr(t.id)}'); openAdminTwoWeekScheduleModal()"
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-600 hover:bg-rose-100 cursor-pointer">
+                移除
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('adminTwoWeekScheduleModal').classList.remove('hidden');
+    };
+
+    window.closeAdminTwoWeekScheduleModal = function () {
+      document.getElementById('adminTwoWeekScheduleModal').classList.add('hidden');
+    };
+
+    window.openScheduledAdminTaskCreator = function () {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      openAdminArticleEditorModal(null, toLocalDateStr(tomorrow));
+    };
 
     function renderAdminTimeFilterBar() {
       const bar = document.getElementById('adminTimeFilterBar');
@@ -4077,7 +4271,7 @@
 
       if (todayTasks.length === 0) {
         headline.textContent = '今日工作總覽：今天暫無指定截止的處室工作 ✨';
-        listBox.innerHTML = `<span class="text-xs sm:text-sm text-stone-300">可點擊右側「本周工作」或「本月工作」預先查閱近期各處室通知文章。</span>`;
+        listBox.innerHTML = `<span class="text-xs sm:text-sm text-stone-300">可點擊右側「本周工作」或「預約兩週工作」預先查閱近期各處室通知文章。</span>`;
         return;
       }
 
@@ -4196,7 +4390,6 @@
       const petBadge = document.getElementById('adminPetBadge');
       if (petBadge) petBadge.textContent = `待辦 ${pendingCnt} 件`;
 
-      // 黑色 Meromero 小精靈智慧提醒語
       const speechEl = document.getElementById('adminPetSpeechText');
       if (!speechEl) return;
 
@@ -4209,7 +4402,7 @@
         messages.push(`今天有 ${todayCnt} 件行政工作（例如【${firstToday?.dept}】${firstToday?.title}），別忘記囉！`);
       }
       if (soonCnt > 0) {
-        messages.push(`未來 3 天內還有 ${soonCnt} 件處室工作即將到期，點左側月曆日期可以預先查看！`);
+        messages.push(`未來 3 天內還有 ${soonCnt} 件處室工作即將到期，點左側月曆紅點日期可以預先查看！`);
       }
       if (messages.length === 0) {
         messages.push('老師辛苦了！目前沒有急迫或逾期的行政工作，可以泡杯熱茶喘口氣 ☕');
@@ -4270,7 +4463,7 @@
         html += `
           <button type="button" onclick="toggleAdminDateFilter('${dStr}')" class="${cls}">
             <span>${day}</span>
-            <span class="w-1.5 h-1.5 rounded-full mt-0.5 ${hasTask ? (isSelected ? 'bg-amber-300' : 'bg-vocus-coral') : 'opacity-0'}"></span>
+            <span class="w-1.5 h-1.5 rounded-full mt-0.5 ${hasTask ? (isSelected ? 'bg-amber-300' : 'bg-rose-500') : 'opacity-0'}"></span>
           </button>
         `;
       }
@@ -4347,7 +4540,6 @@
       const nowMidnight = new Date(nowObj.getFullYear(), nowObj.getMonth(), nowObj.getDate()).getTime();
       const threeDaysLater = nowMidnight + 3 * 86400000;
 
-      // 計算本週起訖（週日至週六）與本月 YYYY-MM
       const dayOfWeek = nowObj.getDay();
       const weekStart = new Date(nowObj.getFullYear(), nowObj.getMonth(), nowObj.getDate() - dayOfWeek).getTime();
       const weekEnd = weekStart + 6 * 86400000;
@@ -4390,7 +4582,6 @@
         return true;
       });
 
-      // 未完成排前面，並依日期由近到遠排序
       filtered.sort((a, b) => {
         if (Boolean(a.completed) !== Boolean(b.completed)) return a.completed ? 1 : -1;
         return (a.dateStr || '9999-12-31').localeCompare(b.dateStr || '9999-12-31');
@@ -4419,13 +4610,12 @@
       container.innerHTML = filtered.map((task) => {
         const badgeCls = deptColors[task.dept] || 'bg-vocus-soft text-vocus-ink';
         const isOverdue = !task.completed && task.dateStr && (new Date(task.dateStr + 'T00:00:00').getTime() < nowMidnight);
+        const isFutureScheduled = !task.completed && task.dateStr && task.dateStr > todayStr;
 
-        // 統一取得多張佐證照片陣列（向下相容舊版單張 evidenceImageUrl）
         const taskPhotos = Array.isArray(task.evidenceImages) && task.evidenceImages.length > 0
           ? task.evidenceImages
           : (task.evidenceImageUrl ? [{ dataUrl: task.evidenceImageUrl, caption: task.sourceFileName || '公文通知單照片' }] : []);
 
-        // Blog 文章式閱讀佐證區（支援多張橫向滑動檢視與原圖燈箱翻頁）
         let evidenceHtml = '';
         if (taskPhotos.length > 0) {
           evidenceHtml = `
@@ -4459,7 +4649,6 @@
           evidenceHtml = `
             <div class="mt-4 pt-3 border-t border-vocus-border/70">
               <button type="button" onclick="openAdminSourceDocViewer('${escapeAttr(task.id)}')"
-                title="點擊開啟查看原始匯入的文件內容"
                 class="group inline-flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-vocus-bg hover:bg-orange-50/90 border border-vocus-border hover:border-vocus-coral/60 text-xs sm:text-sm text-vocus-ink transition cursor-pointer shadow-2xs">
                 <span class="text-base">📄</span>
                 <span>原始匯入文件佐證：<strong class="underline decoration-vocus-coral/60 group-hover:text-vocus-coral">${escapeHtml(task.sourceFileName)}</strong></span>
@@ -4492,9 +4681,9 @@
                   ${escapeHtml(task.dept)}
                 </span>
                 <span class="px-3 py-1 rounded-full text-xs sm:text-sm font-semibold ${
-                  isOverdue ? 'bg-rose-100 text-rose-700' : 'bg-orange-50 text-vocus-coral border border-orange-200/70'
+                  isOverdue ? 'bg-rose-100 text-rose-700' : (isFutureScheduled ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-orange-50 text-vocus-coral border border-orange-200/70')
                 }">
-                  📅 ${escapeHtml(task.dateStr || '未定日期')} ${isOverdue ? '（已逾期）' : ''}
+                  ${isFutureScheduled ? '⏰ 預約排程 · ' : '📅 '}${escapeHtml(task.dateStr || '未定日期')} ${isOverdue ? '（已逾期）' : ''}
                 </span>
               </div>
 
@@ -4575,7 +4764,7 @@
       titleInput.value = '';
       await saveAdminTaskToCloud(taskObj);
       renderAdminWorkspace();
-      showToast('已加入行政工作並排入左側月曆！', '⚡');
+      showToast('已加入行政工作並排入左側月曆紅點！', '⚡');
     };
 
     window.toggleAdminTaskDone = async function (taskId) {
@@ -4623,7 +4812,6 @@
       );
     };
 
-    // 開啟原始匯入文件佐證檢視器（支援 PDF 直接瀏覽、Word 與文字公告完整閱讀、原檔下載）
     window.openAdminSourceDocViewer = function (taskId) {
       const task = APP_STATE.adminTasks.find(t => t.id === taskId);
       if (!task) return;
@@ -4655,15 +4843,9 @@
           const blobUrl = URL.createObjectURL(blob);
           APP_STATE.currentViewingDocBlobUrl = blobUrl;
 
-          bodyEl.innerHTML = `
-            <iframe src="${blobUrl}" class="w-full h-full rounded-2xl border border-vocus-border bg-white shadow-sm" title="PDF 原始文件預覽"></iframe>
-          `;
+          bodyEl.innerHTML = `<iframe src="${blobUrl}" class="w-full h-full rounded-2xl border border-vocus-border bg-white shadow-sm" title="PDF 原始文件預覽"></iframe>`;
         } catch (e) {
-          bodyEl.innerHTML = `
-            <div class="bg-white rounded-2xl border border-vocus-border p-6 text-center space-y-3">
-              <p class="text-base text-vocus-ink">此 PDF 檔案已保存，請點擊右上角「下載原檔」開啟檢視。</p>
-            </div>
-          `;
+          bodyEl.innerHTML = `<div class="bg-white rounded-2xl border border-vocus-border p-6 text-center space-y-3"><p class="text-base text-vocus-ink">此 PDF 檔案已保存，請點擊右上角「下載原檔」開啟檢視。</p></div>`;
         }
       } else if (task.sourceRawText) {
         bodyEl.innerHTML = `
@@ -4672,19 +4854,15 @@
               <span class="text-sm font-bold text-vocus-coral">📑 原始匯入文件完整內容</span>
               <span class="text-xs text-vocus-sub">${escapeHtml(task.sourceFileName || '')}</span>
             </div>
-            <div class="text-base sm:text-[17px] text-vocus-ink whitespace-pre-line leading-[1.85]">
-              ${escapeHtml(task.sourceRawText)}
-            </div>
+            <div class="text-base sm:text-[17px] text-vocus-ink whitespace-pre-line leading-[1.85]">${escapeHtml(task.sourceRawText)}</div>
           </div>
         `;
       } else {
         bodyEl.innerHTML = `
           <div class="max-w-lg mx-auto my-12 bg-white rounded-3xl border border-vocus-border p-8 text-center space-y-3 shadow-sm">
             <div class="text-4xl">📂</div>
-            <h4 class="font-cute text-lg font-bold text-vocus-ink">舊版匯入紀錄提醒</h4>
-            <p class="text-sm sm:text-base text-vocus-sub leading-relaxed">
-              這筆「<strong>${escapeHtml(task.sourceFileName || '')}</strong>」是在升級原檔保存功能前匯入的紀錄；之後新上傳的 PDF、Word 或公告文件，點擊這裡就能直接開啟閱讀原檔囉！
-            </p>
+            <h4 class="font-cute text-lg font-bold text-vocus-ink">原始文件資訊</h4>
+            <p class="text-sm sm:text-base text-vocus-sub leading-relaxed">檔案名稱：<strong>${escapeHtml(task.sourceFileName || '')}</strong></p>
           </div>
         `;
       }
@@ -4711,6 +4889,13 @@
       link.click();
       document.body.removeChild(link);
       showToast('已開始下載原始文件！', '📥');
+    };
+
+    window.handleAdminSearchInput = function (val) {
+      APP_STATE.adminSearchKeyword = val;
+      const clearBtn = document.getElementById('clearAdminSearchBtn');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !val);
+      renderAdminTasksStream();
     };
 
     window.clearAdminSearchInput = function () {
@@ -4752,7 +4937,6 @@
         const compressedQueryUrl = await compressImageToDataUrl(file, 900, 0.78);
         const queryB64 = compressedQueryUrl.split(',')[1];
 
-        // 整理資料庫所有行政文章摘要清單供 AI 精準比對
         const catalogText = APP_STATE.adminTasks.map(t =>
           `- ID: "${t.id}" | 處室: ${t.dept} | 日期: ${t.dateStr} | 標題: ${t.title} | 摘要: ${(t.summary || '').slice(0, 120)} | 檔名: ${t.sourceFileName || ''}`
         ).join('\n');
@@ -4818,7 +5002,6 @@
       }
     };
 
-    // 複製目前行政清單摘要 & 列印目前行政清單
     window.copyAdminChecklistSummary = function () {
       const pending = APP_STATE.adminTasks.filter(t => !t.completed);
       if (pending.length === 0) {
@@ -4883,7 +5066,8 @@
       `);
       win.document.close();
     };
-    // ==================== 14-2. 學校行政文章新增 / 編輯補充（支援多張佐證照片與週期複製） ＆ 新學期一鍵清空防呆 ====================
+
+    // ==================== 14-2. 學校行政文章新增 / 編輯補充 ====================
     function renderAdminArtDraftPhotosGrid() {
       const grid = document.getElementById('adminArtPhotosGrid');
       if (!grid) return;
@@ -4926,17 +5110,22 @@
       }
     };
 
-    window.openAdminArticleEditorModal = function (taskId = null) {
+    window.openAdminArticleEditorModal = function (taskId = null, presetDateStr = '') {
       APP_STATE.editingAdminTaskId = taskId;
       document.getElementById('adminArtPhotoInput').value = '';
       const recurringBar = document.getElementById('adminRecurringCopyBar');
+      const dateInput = document.getElementById('adminArtDateInput');
+
+      const now = new Date();
+      const maxTwoWeeks = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 14);
+      dateInput.max = toLocalDateStr(maxTwoWeeks);
 
       if (taskId) {
         const task = APP_STATE.adminTasks.find(t => t.id === taskId);
         if (!task) return;
         document.getElementById('adminArticleModalHeading').textContent = '編輯 / 補充學校行政文章';
         document.getElementById('adminArtDeptSelect').value = task.dept || '全校';
-        document.getElementById('adminArtDateInput').value = task.dateStr || toLocalDateStr(new Date());
+        dateInput.value = task.dateStr || toLocalDateStr(now);
         document.getElementById('adminArtTitleInput').value = task.title || '';
         document.getElementById('adminArtSummaryInput').value = task.summary || '';
         document.getElementById('adminArtCompletedCheck').checked = Boolean(task.completed);
@@ -4952,9 +5141,9 @@
           recurringBar.classList.add('flex');
         }
       } else {
-        document.getElementById('adminArticleModalHeading').textContent = '新增學校行政文章';
+        document.getElementById('adminArticleModalHeading').textContent = presetDateStr ? '新增兩週內預約工作排程' : '新增學校行政文章';
         document.getElementById('adminArtDeptSelect').value = APP_STATE.adminSelectedDept !== 'ALL' ? APP_STATE.adminSelectedDept : '全校';
-        document.getElementById('adminArtDateInput').value = APP_STATE.adminSelectedDateStr || toLocalDateStr(new Date());
+        dateInput.value = presetDateStr || APP_STATE.adminSelectedDateStr || toLocalDateStr(now);
         document.getElementById('adminArtTitleInput').value = '';
         document.getElementById('adminArtSummaryInput').value = '';
         document.getElementById('adminArtCompletedCheck').checked = false;
@@ -5020,7 +5209,7 @@
 
       await saveAdminTaskToCloud(newTask);
       renderAdminWorkspace();
-      showToast(`已成功複製一份排入 ${nextDateStr} 月曆！`, '🔁');
+      showToast(`已成功複製一份排入 ${nextDateStr} 月曆紅點！`, '🔁');
     };
 
     window.saveAdminArticleFromModal = async function (e) {
@@ -5029,6 +5218,15 @@
       btn.disabled = true;
 
       try {
+        const now = new Date();
+        const maxDateStr = toLocalDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 14));
+        const chosenDate = document.getElementById('adminArtDateInput').value;
+        if (chosenDate > maxDateStr) {
+          showToast('行政工作預約排程最多支援未來 14 天（兩週內）喔！', '⚠️');
+          btn.disabled = false;
+          return;
+        }
+
         const isEdit = Boolean(APP_STATE.editingAdminTaskId);
         const existing = isEdit ? APP_STATE.adminTasks.find(t => t.id === APP_STATE.editingAdminTaskId) : null;
         const photosCopy = APP_STATE.draftAdminPhotos.map(p => ({ ...p }));
@@ -5036,7 +5234,7 @@
         const taskObj = {
           id: isEdit ? existing.id : ('admtask_' + Date.now()),
           dept: document.getElementById('adminArtDeptSelect').value,
-          dateStr: document.getElementById('adminArtDateInput').value,
+          dateStr: chosenDate,
           title: document.getElementById('adminArtTitleInput').value.trim(),
           summary: document.getElementById('adminArtSummaryInput').value.trim(),
           completed: document.getElementById('adminArtCompletedCheck').checked,
@@ -5050,7 +5248,7 @@
         await saveAdminTaskToCloud(taskObj);
         closeAdminArticleEditorModal();
         renderAdminWorkspace();
-        showToast(isEdit ? '已儲存行政文章修改與多張佐證照片！' : '已新增行政文章並排入月曆！', '💾');
+        showToast(isEdit ? '已儲存行政文章修改！' : '已新增行政工作並同步至月曆紅點！', '💾');
       } catch (err) {
         console.error('儲存行政文章失敗:', err);
         showToast('儲存時發生錯誤，請稍後再試', '⚠️');
@@ -5116,7 +5314,7 @@
       }
     };
 
-    // ==================== 15. AI 一鍵上傳解析（照片 / Word / PDF）＋ 相同活動智慧覆蓋提示 ====================
+    // ==================== 15. AI 一鍵上傳解析 ====================
     window.openAdminAiUploadModal = function () {
       clearSelectedAdminAiFile();
       document.getElementById('adminAiExtraTextInput').value = '';
@@ -5187,18 +5385,14 @@
         const todayStr = toLocalDateStr(new Date());
         const systemPrompt = `你是一位台灣國小資深導師的貼心行政 AI 秘書。請從老師提供的學校公文、行事曆、照片或文字中，萃取出所有需要老師留意或辦理的行政工作與活動，並「進行專業字句潤飾與結構化整理」。
 今天日期是 ${todayStr}（若文件中只有月/日沒有年份，請自動推算最合理的年份；若遇到民國年如 115 年請換算為西元 2026 年）。
-每筆工作必須歸類到以下六個處室之一：「全校」、「教務」、「學務」、「總務」、「輔導」、「人事」。
-
-【重要潤飾與排版要求】
-1. 絕對不要直接照抄公文裡生硬、冗長或斷行雜亂的原始文字！
-2. 請將工作內容潤飾為「語氣流暢親切、重點一目了然」的條列格式，善用清楚的項目符號（如：• 辦理內容：...、• 時間／期限：...、• 注意事項：...），讓忙碌的導師一眼就能抓到重點。`;
+每筆工作必須歸類到以下六個處室之一：「全校」、「教務」、「學務」、「總務」、「輔導」、「人事」。`;
 
         const userParts = [{
           text: `請解析以下內容，並將每項工作潤飾整理成好閱讀的貼文格式後，回傳 JSON 陣列。每個物件包含：
 - dept: 處室名稱（只能是：全校、教務、學務、總務、輔導、人事）
-- title: 簡潔明確、語氣順暢的活動或工作標題（例如：預計請假課務排代登記、期末評量命題繳交）
+- title: 簡潔明確的活動或工作標題
 - dateStr: YYYY-MM-DD 格式的截止日或活動日期（若完全沒寫日期請填 ${todayStr}）
-- summary: 經過AI字句潤飾與條列排版後的貼文內文（請用換行與「• 」分點清楚列出重點事項、時間地點或對象，避免擠成一團）
+- summary: 經過AI字句潤飾與條列排版後的貼文內文
 ${extraText ? `\n補充公告文字：\n${extraText}` : ''}`
         }];
 
@@ -5224,8 +5418,6 @@ ${extraText ? `\n補充公告文字：\n${extraText}` : ''}`
             userParts.push({ inlineData: { mimeType: 'application/pdf', data: b64 } });
             if (file.size <= 750 * 1024) {
               sourceFileDataUrl = `data:application/pdf;base64,${b64}`;
-            } else {
-              showToast('PDF 檔案較大（超過 750KB），已完成文字潤飾匯入，建議另存精簡版以供雲端預覽原檔', 'ℹ️');
             }
           } else if (file.type.startsWith('image/')) {
             const compressedDataUrl = await compressImageToDataUrl(file, 1200, 0.8);
@@ -5256,34 +5448,22 @@ ${extraText ? `\n補充公告文字：\n${extraText}` : ''}`
           }
         };
 
-        const apiKey = '';
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=`;
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
 
-        let response = null;
-        for (let attempt = 0; attempt < 3; attempt++) {
-          response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          if (response.ok) break;
-          await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
-        }
-
-        if (!response || !response.ok) {
-          throw new Error('AI 服務暫時忙碌，請稍後再試');
-        }
-
+        if (!response.ok) throw new Error('AI 服務暫時忙碌，請稍後再試');
         const result = await response.json();
-        const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
-        const parsedItems = JSON.parse(rawJson);
+        const parsedItems = JSON.parse(result?.candidates?.[0]?.content?.parts?.[0]?.text || '[]');
 
         if (!Array.isArray(parsedItems) || parsedItems.length === 0) {
-          showToast('AI 未在文件中找到明確的行政工作項目，請確認檔案內容', 'ℹ️');
+          showToast('AI 未在文件中找到明確的行政工作項目', 'ℹ️');
           return;
         }
 
-        // 排入佇列逐筆檢查是否與資料庫現有相同處室活動重複（一併附帶上傳的佐證圖片與原始文件）
         APP_STATE.pendingAiParsedQueue = parsedItems.map(item => ({
           dept: ADMIN_DEPARTMENTS.includes(item.dept) ? item.dept : '全校',
           title: (item.title || '未命名行政事項').trim(),
@@ -5307,13 +5487,11 @@ ${extraText ? `\n補充公告文字：\n${extraText}` : ''}`
       }
     };
 
-    // 判斷兩筆活動名稱是否為同一活動（完全相同或高度重疊）
     function isSimilarActivityTitle(titleA, titleB) {
       const a = (titleA || '').replace(/\s+/g, '').toLowerCase();
       const b = (titleB || '').replace(/\s+/g, '').toLowerCase();
       if (!a || !b) return false;
       if (a === b || a.includes(b) || b.includes(a)) return true;
-      // 計算連續雙字詞重疊率
       if (a.length >= 4 && b.length >= 4) {
         let match = 0;
         for (let i = 0; i < a.length - 1; i++) {
@@ -5338,8 +5516,6 @@ ${extraText ? `\n補充公告文字：\n${extraText}` : ''}`
       }
 
       const nextItem = APP_STATE.pendingAiParsedQueue.shift();
-
-      // 比對資料庫中是否已有「相同處室」且「相同／高度相似活動」
       const existingMatch = APP_STATE.adminTasks.find(
         t => t.dept === nextItem.dept && isSimilarActivityTitle(t.title, nextItem.title)
       );
@@ -5366,7 +5542,6 @@ ${extraText ? `\n補充公告文字：\n${extraText}` : ''}`
         return;
       }
 
-      // 無重複則直接發布並排入月曆（保留原始上傳照片佐證與原始文件）
       const initialPhotos = nextItem.evidenceImageUrl
         ? [{ dataUrl: nextItem.evidenceImageUrl, caption: nextItem.sourceFileName || 'AI 上傳公文' }]
         : [];
