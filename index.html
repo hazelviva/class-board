@@ -14,19 +14,24 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <style>
+    html {
+      font-size: 16px;
+    }
     body {
       font-family: 'Noto Sans TC', 'Inter', sans-serif;
       background-color: #f7f4ef;
       color: #3f3b37;
       background-image: radial-gradient(#e5dfd5 1px, transparent 1px);
-      background-size: 20px 20px;
+      background-size: 22px 22px;
+      font-size: 15px;
     }
 
     /* 部落格網誌風左右對齊內文 */
     .blog-justify {
       text-align: justify;
       text-justify: inter-ideograph;
-      line-height: 1.85;
+      line-height: 1.9;
+      font-size: 15.5px;
       word-break: break-word;
     }
 
@@ -96,79 +101,79 @@
 
   <!-- 頂部導覽與控制列 -->
   <header class="sticky top-0 z-30 bg-[#fdfbf7]/95 backdrop-blur-md border-b border-[#e8e1d5] shadow-sm">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+    <div class="max-w-[1640px] w-[96%] mx-auto px-2 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
       <!-- 品牌與模式切換 -->
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-lg shadow-xs">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-xl shadow-xs">
           📒
         </div>
         <div>
-          <div class="flex items-center gap-1.5">
-            <h1 id="siteMainTitle" class="text-sm sm:text-base font-bold text-[#3f3b37] tracking-tight">我的靈感與資料整理牆</h1>
-            <span id="adminBadge" class="hidden px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-100 text-amber-800 border border-amber-200">版主模式</span>
+          <div class="flex items-center gap-2">
+            <h1 id="siteMainTitle" class="text-base sm:text-lg font-bold text-[#3f3b37] tracking-tight">我的靈感與資料整理牆</h1>
+            <span id="adminBadge" class="hidden px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800 border border-amber-200">版主模式</span>
           </div>
-          <p id="siteSubTitle" class="text-[11px] text-[#8c8275] hidden sm:block">每日功課、班級紀錄與工作排程整理</p>
+          <p id="siteSubTitle" class="text-xs text-[#8c8275] hidden sm:block">每日功課、班級紀錄與工作排程整理</p>
         </div>
 
         <!-- 聯絡簿 / 學校行政 雙頁切換膠囊 -->
         <div class="ml-1 sm:ml-3 inline-flex rounded-full bg-[#efeae1] p-1 border border-[#e2dad0]">
-          <button id="tabJournalBtn" onclick="switchWorkspaceMode('journal')" class="px-3 py-1 rounded-full text-xs font-semibold transition-all bg-[#3f3b37] text-white shadow-xs">
+          <button id="tabJournalBtn" onclick="switchWorkspaceMode('journal')" class="px-3.5 py-1.5 rounded-full text-sm font-semibold transition-all bg-[#3f3b37] text-white shadow-xs">
             📒 聯絡簿
           </button>
-          <button id="tabAdminBtn" onclick="switchWorkspaceMode('admin')" class="px-3 py-1 rounded-full text-xs font-semibold transition-all text-[#6b6257] hover:text-[#3f3b37] flex items-center gap-1">
+          <button id="tabAdminBtn" onclick="switchWorkspaceMode('admin')" class="hidden px-3.5 py-1.5 rounded-full text-sm font-semibold transition-all text-[#6b6257] hover:text-[#3f3b37] items-center gap-1.5">
             <span>🏫 學校行政</span>
-            <span id="adminPendingPill" class="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500 text-white font-bold">0</span>
+            <span id="adminPendingPill" class="px-2 py-0.5 rounded-full text-xs bg-rose-500 text-white font-bold">0</span>
           </button>
         </div>
       </div>
 
       <!-- 右側狀態與操作按鈕 -->
-      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <!-- 雲端同步狀態 -->
-        <span id="syncStatusPill" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+        <span id="syncStatusPill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
           <span id="syncStatusText">雲端已同步</span>
         </span>
 
         <!-- 即時在線人數 -->
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200" title="目前同時在線瀏覽人數">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-teal-50 text-teal-800 border border-teal-200" title="目前同時在線瀏覽人數">
           <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
           <span>在線 <span id="onlineUsersCount">1</span> 人</span>
         </span>
 
         <!-- 累積瀏覽人次 -->
-        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-[#f3efe8] text-[#5e564c] border border-[#e3dcd0]">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-[#f3efe8] text-[#5e564c] border border-[#e3dcd0]">
           <span>👁️ 瀏覽人次</span>
           <span id="totalViewsCount" class="font-bold text-[#3f3b37]">1</span>
         </span>
 
         <!-- 分享網址 -->
-        <button onclick="copyShareUrl()" class="px-2.5 py-1 rounded-full text-xs font-medium bg-white hover:bg-[#f5f1ea] text-[#5e564c] border border-[#e0d8cc] transition">
+        <button onclick="copyShareUrl()" class="px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-white hover:bg-[#f5f1ea] text-[#5e564c] border border-[#e0d8cc] transition">
           🔗 分享網址
         </button>
 
         <!-- 行政專屬：AI 一鍵上傳公文/行事曆 -->
-        <button id="btnOpenAdminAiUpload" onclick="openAdminAiModal()" class="hidden px-3 py-1 rounded-full text-xs font-semibold bg-[#2f2b28] hover:bg-black text-amber-200 shadow-xs transition">
+        <button id="btnOpenAdminAiUpload" onclick="openAdminAiModal()" class="hidden px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-[#2f2b28] hover:bg-black text-amber-200 shadow-xs transition">
           ✨ AI 一鍵上傳公文/行事曆
         </button>
 
         <!-- 新增文章按鈕 -->
-        <button id="btnPrimaryNewPost" onclick="openNewPostOrAdminModal()" class="hidden px-3 py-1 rounded-full text-xs font-semibold bg-[#e06d53] hover:bg-[#cf5b41] text-white shadow-xs transition">
+        <button id="btnPrimaryNewPost" onclick="openNewPostOrAdminModal()" class="hidden px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-[#e06d53] hover:bg-[#cf5b41] text-white shadow-xs transition">
           ＋ 新增文章
         </button>
 
         <!-- 後台管理（僅版主顯示） -->
-        <button id="btnOpenBackend" onclick="openBackendModal()" class="hidden px-2.5 py-1 rounded-full text-xs font-medium bg-white hover:bg-[#f5f1ea] text-[#5e564c] border border-[#e0d8cc] transition">
+        <button id="btnOpenBackend" onclick="openBackendModal()" class="hidden px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-white hover:bg-[#f5f1ea] text-[#5e564c] border border-[#e0d8cc] transition">
           ⚙️ 後台管理
         </button>
 
         <!-- 變更密碼（僅版主顯示） -->
-        <button id="btnOpenPwdSettings" onclick="openPasswordSettingsModal()" class="hidden px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
+        <button id="btnOpenPwdSettings" onclick="openPasswordSettingsModal()" class="hidden px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
           🔑 變更密碼
         </button>
 
         <!-- 版主登入 / 登出 -->
-        <button id="btnAdminAuth" onclick="handleAdminAuthClick()" class="px-3 py-1 rounded-full text-xs font-semibold bg-[#efeae1] hover:bg-[#e4ddd1] text-[#4c463e] border border-[#dcd3c5] transition">
+        <button id="btnAdminAuth" onclick="handleAdminAuthClick()" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-[#efeae1] hover:bg-[#e4ddd1] text-[#4c463e] border border-[#dcd3c5] transition">
           🔐 版主登入
         </button>
       </div>
@@ -176,21 +181,21 @@
 
     <!-- 第二排：分類與時間快篩列 -->
     <div class="bg-[#faf7f2] border-t border-[#ede7dc]">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="max-w-[1640px] w-[96%] mx-auto px-2 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <!-- 左側分類標籤 -->
-        <div id="categoryFilterBar" class="flex flex-wrap items-center gap-1.5"></div>
+        <div id="categoryFilterBar" class="flex flex-wrap items-center gap-2"></div>
         <!-- 右側時間範圍快篩 -->
-        <div id="timeFilterBar" class="flex flex-wrap items-center gap-1.5"></div>
+        <div id="timeFilterBar" class="flex flex-wrap items-center gap-2"></div>
       </div>
     </div>
   </header>
 
-  <!-- 主內容區：左右雙欄 -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+  <!-- 主內容區：寬敞左右雙欄比例 -->
+  <main class="flex-1 max-w-[1640px] w-[96%] mx-auto px-2 sm:px-4 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
       <!-- 左側固定邊欄（日曆、生態小寵物、看板提醒） -->
-      <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-28">
+      <aside class="lg:col-span-3 xl:col-span-3 space-y-5 lg:sticky lg:top-32">
 
         <!-- 聯絡簿模式左側卡片組 -->
         <div id="journalLeftSidebar" class="space-y-4">
@@ -305,6 +310,42 @@
             </div>
             <ul id="boardRemindersList" class="space-y-1.5 text-xs text-[#544d44]"></ul>
           </div>
+
+          <!-- 班級功課表 -->
+          <div class="bg-white rounded-2xl p-4 border border-[#e8e1d5] shadow-xs">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-sm font-bold text-[#3f3b37]">📚 班級功課表</span>
+              <div class="flex items-center gap-1">
+                <button onclick="openBoardTablePreview('timetable')" class="px-2 py-0.5 rounded-full text-[11px] bg-[#f5f1ea] hover:bg-[#eae3d6] text-[#5e564c] font-medium">🔍 放大</button>
+                <button id="btnEditTimetable" onclick="openBoardTableEditor('timetable')" class="hidden px-2 py-0.5 rounded-full text-[11px] bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold">✏️ 編輯</button>
+              </div>
+            </div>
+            <div id="timetablePreviewBox" class="text-xs text-[#544d44] overflow-x-auto"></div>
+          </div>
+
+          <!-- 學期行事曆 -->
+          <div class="bg-white rounded-2xl p-4 border border-[#e8e1d5] shadow-xs">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-sm font-bold text-[#3f3b37]">🗓️ 學期行事曆</span>
+              <div class="flex items-center gap-1">
+                <button onclick="openBoardTablePreview('semester')" class="px-2 py-0.5 rounded-full text-[11px] bg-[#f5f1ea] hover:bg-[#eae3d6] text-[#5e564c] font-medium">🔍 放大</button>
+                <button id="btnEditSemesterCal" onclick="openBoardTableEditor('semester')" class="hidden px-2 py-0.5 rounded-full text-[11px] bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold">✏️ 編輯</button>
+              </div>
+            </div>
+            <div id="semesterCalPreviewBox" class="text-xs text-[#544d44] space-y-1.5"></div>
+          </div>
+
+          <!-- 班級社團總表 -->
+          <div class="bg-white rounded-2xl p-4 border border-[#e8e1d5] shadow-xs">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-sm font-bold text-[#3f3b37]">🎨 班級社團總表</span>
+              <div class="flex items-center gap-1">
+                <button onclick="openBoardTablePreview('clubs')" class="px-2 py-0.5 rounded-full text-[11px] bg-[#f5f1ea] hover:bg-[#eae3d6] text-[#5e564c] font-medium">🔍 放大</button>
+                <button id="btnEditClubs" onclick="openBoardTableEditor('clubs')" class="hidden px-2 py-0.5 rounded-full text-[11px] bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold">✏️ 編輯</button>
+              </div>
+            </div>
+            <div id="clubsTablePreviewBox" class="text-xs text-[#544d44] space-y-1.5"></div>
+          </div>
         </div>
 
         <!-- 學校行政模式左側卡片組 -->
@@ -378,7 +419,7 @@
       </aside>
 
       <!-- 右側主內容流 -->
-      <section class="lg:col-span-8 space-y-5">
+      <section class="lg:col-span-9 xl:col-span-9 space-y-6">
 
         <!-- ==================== 1. 聯絡簿主區 ==================== -->
         <div id="journalMainView" class="space-y-5">
@@ -524,7 +565,7 @@
 
   <!-- 頁尾：教育鼓勵語 / 暖心教師舒壓語 + 版權宣告 -->
   <footer class="mt-10 border-t border-[#e5ded2] bg-[#fdfbf7]/90 py-5 px-4">
-    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#7c7265]">
+    <div class="max-w-[1640px] w-[96%] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-[#7c7265]">
       <p id="footerWarmQuote" class="font-medium text-center sm:text-left">
         🌱 每一天的點滴紀錄，都是孩子成長最美的足跡；陪伴是最溫柔的力量 ✨
       </p>
@@ -857,6 +898,17 @@
     </div>
   </div>
 
+  <!-- 10. 功課表 / 學期行事曆 / 社團總表 檢視與編輯視窗 -->
+  <div id="boardTableModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-xl border border-[#e8e1d5]">
+      <div class="px-6 py-4 border-b border-[#ece5d8] flex items-center justify-between">
+        <h3 id="boardTableModalTitle" class="text-base font-bold text-[#3f3b37]">📚 班級功課表</h3>
+        <button onclick="closeBoardTableModal()" class="w-7 h-7 rounded-full hover:bg-[#f3efe8] text-sm">✕</button>
+      </div>
+      <div id="boardTableModalBody" class="p-6 overflow-y-auto text-sm space-y-3"></div>
+    </div>
+  </div>
+
   <!-- 全局 Toast 通知膠囊 -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -916,6 +968,29 @@
         { id: 'r1', text: '美勞課：帶工具袋、粉蠟筆、衛生紙' },
         { id: 'r2', text: '數學課：帶圓規與直尺' }
       ],
+      timetableRows: [
+        { period: '早自習', mon: '閱讀', tue: '升旗', wed: '英語', thu: '閱讀', fri: '班會' },
+        { period: '第一節', mon: '國語', tue: '數學', wed: '國語', thu: '數學', fri: '國語' },
+        { period: '第二節', mon: '數學', tue: '國語', wed: '自然', thu: '社會', fri: '數學' },
+        { period: '第三節', mon: '英文', tue: '美勞', wed: '自然', thu: '體育', fri: '綜合' },
+        { period: '第四節', mon: '社會', tue: '美勞', wed: '健康', thu: '音樂', fri: '本土語' },
+        { period: '第五節', mon: '體育', tue: '資訊', wed: '',     thu: '國語', fri: '彈性' },
+        { period: '第六節', mon: '綜合', tue: '彈性', wed: '',     thu: '社會', fri: '彈性' }
+      ],
+      timetableImage: '',
+      semesterEvents: [
+        { date: '第 1 週', title: '開學典禮、發放教科書與班級幹部選拔' },
+        { date: '第 8 週', title: '期中評量週（國語、數學、自然、社會、英語）' },
+        { date: '第 14 週', title: '校慶運動會暨園遊會' },
+        { date: '第 20 週', title: '期末評量與結業式' }
+      ],
+      semesterImage: '',
+      clubList: [
+        { day: '週一放學', name: '直排輪社、烏克麗麗社', note: '16:00-17:30' },
+        { day: '週三下午', name: '桌球社、圍棋社、創意積木社', note: '13:30-15:00' },
+        { day: '週五放學', name: '籃球社、弦樂團、美術創作社', note: '16:00-17:30' }
+      ],
+      clubsImage: '',
       adminTasks: [],
 
       // 編輯器暫存圖片與上傳檔案
@@ -1038,11 +1113,21 @@
 
     function loadLocalFallbackState() {
       try {
-        const raw = localStorage.getItem('class_board_state_v26');
-        if (raw) {
-          const saved = JSON.parse(raw);
-          Object.assign(APP_STATE, saved);
-        } else {
+        // 自動檢查並救援舊版 localStorage 鍵名中的資料
+        const legacyKeys = ['class_board_state_v26', 'class_board_state_v25', 'class_board_state', 'classBoardState'];
+        let merged = false;
+        for (const k of legacyKeys) {
+          const raw = localStorage.getItem(k);
+          if (raw) {
+            const saved = JSON.parse(raw);
+            if (saved && typeof saved === 'object') {
+              Object.assign(APP_STATE, saved);
+              merged = true;
+              break;
+            }
+          }
+        }
+        if (!merged) {
           // 首次開啟預置一筆範例聯絡簿文章
           const today = toLocalDateStr();
           APP_STATE.posts = [{
@@ -1077,6 +1162,12 @@
           petVariant: APP_STATE.petVariant,
           posts: APP_STATE.posts,
           reminders: APP_STATE.reminders,
+          timetableRows: APP_STATE.timetableRows,
+          timetableImage: APP_STATE.timetableImage,
+          semesterEvents: APP_STATE.semesterEvents,
+          semesterImage: APP_STATE.semesterImage,
+          clubList: APP_STATE.clubList,
+          clubsImage: APP_STATE.clubsImage,
           adminTasks: APP_STATE.adminTasks
         };
         localStorage.setItem('class_board_state_v26', JSON.stringify(toSave));
@@ -1100,6 +1191,12 @@
           if (d.petName) APP_STATE.petName = d.petName;
           if (d.petVariant) APP_STATE.petVariant = d.petVariant;
           if (Array.isArray(d.reminders)) APP_STATE.reminders = d.reminders;
+          if (Array.isArray(d.timetableRows)) APP_STATE.timetableRows = d.timetableRows;
+          if (typeof d.timetableImage === 'string') APP_STATE.timetableImage = d.timetableImage;
+          if (Array.isArray(d.semesterEvents)) APP_STATE.semesterEvents = d.semesterEvents;
+          if (typeof d.semesterImage === 'string') APP_STATE.semesterImage = d.semesterImage;
+          if (Array.isArray(d.clubList)) APP_STATE.clubList = d.clubList;
+          if (typeof d.clubsImage === 'string') APP_STATE.clubsImage = d.clubsImage;
           updateAllUI();
         }
       }, (err) => console.warn(err));
@@ -1204,16 +1301,31 @@
 
     // ==================== 工作區切換（聯絡簿 / 學校行政） ====================
     window.switchWorkspaceMode = function(mode) {
+      if (mode === 'admin' && !APP_STATE.isAdmin) {
+        showToast('請先登入版主模式才能檢視學校行政工作喔！', 'error');
+        handleAdminAuthClick();
+        return;
+      }
       APP_STATE.workspaceMode = mode;
       APP_STATE.selectedDateStr = '';
 
       const isJournal = mode === 'journal';
       document.getElementById('tabJournalBtn').className = isJournal
-        ? 'px-3 py-1 rounded-full text-xs font-semibold transition-all bg-[#3f3b37] text-white shadow-xs'
-        : 'px-3 py-1 rounded-full text-xs font-semibold transition-all text-[#6b6257] hover:text-[#3f3b37]';
-      document.getElementById('tabAdminBtn').className = !isJournal
-        ? 'px-3 py-1 rounded-full text-xs font-semibold transition-all bg-[#3f3b37] text-white shadow-xs flex items-center gap-1'
-        : 'px-3 py-1 rounded-full text-xs font-semibold transition-all text-[#6b6257] hover:text-[#3f3b37] flex items-center gap-1';
+        ? 'px-3.5 py-1.5 rounded-full text-sm font-semibold transition-all bg-[#3f3b37] text-white shadow-xs'
+        : 'px-3.5 py-1.5 rounded-full text-sm font-semibold transition-all text-[#6b6257] hover:text-[#3f3b37]';
+      const tabAdminBtn = document.getElementById('tabAdminBtn');
+      if (tabAdminBtn) {
+        if (!APP_STATE.isAdmin) {
+          tabAdminBtn.classList.add('hidden');
+          tabAdminBtn.classList.remove('flex');
+        } else {
+          tabAdminBtn.classList.remove('hidden');
+          tabAdminBtn.classList.add('flex');
+          tabAdminBtn.className = !isJournal
+            ? 'px-3.5 py-1.5 rounded-full text-sm font-semibold transition-all bg-[#3f3b37] text-white shadow-xs flex items-center gap-1.5'
+            : 'px-3.5 py-1.5 rounded-full text-sm font-semibold transition-all text-[#6b6257] hover:text-[#3f3b37] flex items-center gap-1.5';
+        }
+      }
 
       document.getElementById('journalLeftSidebar').classList.toggle('hidden', !isJournal);
       document.getElementById('adminLeftSidebar').classList.toggle('hidden', isJournal);
@@ -1236,7 +1348,11 @@
       if (APP_STATE.isAdmin) {
         APP_STATE.isAdmin = false;
         showToast('已登出版主模式');
-        updateAllUI();
+        if (APP_STATE.workspaceMode === 'admin') {
+          switchWorkspaceMode('journal');
+        } else {
+          updateAllUI();
+        }
       } else {
         document.getElementById('loginPasswordHintDisplay').textContent = APP_STATE.passwordHint;
         document.getElementById('adminLoginPwdInput').value = '';
@@ -1319,6 +1435,14 @@
     function updateAllUI() {
       // 版主權限控制
       const isAdmin = APP_STATE.isAdmin;
+      if (!isAdmin && APP_STATE.workspaceMode === 'admin') {
+        APP_STATE.workspaceMode = 'journal';
+      }
+      const tabAdminBtn = document.getElementById('tabAdminBtn');
+      if (tabAdminBtn) {
+        tabAdminBtn.classList.toggle('hidden', !isAdmin);
+        tabAdminBtn.classList.toggle('flex', isAdmin);
+      }
       document.getElementById('adminBadge').classList.toggle('hidden', !isAdmin);
       document.getElementById('btnPrimaryNewPost').classList.toggle('hidden', !isAdmin);
       document.getElementById('btnOpenBackend').classList.toggle('hidden', !isAdmin);
@@ -1326,6 +1450,9 @@
       document.getElementById('btnOpenAdminAiUpload').classList.toggle('hidden', !(isAdmin && APP_STATE.workspaceMode === 'admin'));
       document.getElementById('btnCustomizePet').classList.toggle('hidden', !isAdmin);
       document.getElementById('btnAddReminder').classList.toggle('hidden', !isAdmin);
+      document.getElementById('btnEditTimetable')?.classList.toggle('hidden', !isAdmin);
+      document.getElementById('btnEditSemesterCal')?.classList.toggle('hidden', !isAdmin);
+      document.getElementById('btnEditClubs')?.classList.toggle('hidden', !isAdmin);
       document.getElementById('btnAdminAuth').textContent = isAdmin ? '🚪 登出' : '🔐 版主登入';
 
       document.getElementById('siteMainTitle').textContent = APP_STATE.siteTitle;
@@ -1337,6 +1464,7 @@
       renderCalendarWidgets();
       renderPetWidgets();
       renderRemindersList();
+      renderLeftReferenceTables();
 
       if (APP_STATE.workspaceMode === 'journal') {
         renderCategorySpotlight();
@@ -2830,6 +2958,258 @@
       APP_STATE.reminders = APP_STATE.reminders.filter(r => r.id !== id);
       await syncSettingsToCloud({ reminders: APP_STATE.reminders });
       renderRemindersList();
+    };
+
+    // ==================== 左側功課表、學期行事曆、社團總表 ====================
+    function renderLeftReferenceTables() {
+      // 1. 班級功課表
+      const ttBox = document.getElementById('timetablePreviewBox');
+      if (ttBox) {
+        if (APP_STATE.timetableImage) {
+          ttBox.innerHTML = `<img src="${APP_STATE.timetableImage}" onclick="openBoardTablePreview('timetable')" class="cursor-pointer w-full rounded-xl border border-[#ece5d8] object-cover max-h-48" alt="班級功課表" />`;
+        } else {
+          ttBox.innerHTML = `
+            <table class="w-full text-center border-collapse text-[11px]">
+              <thead>
+                <tr class="bg-[#faf7f2] text-[#7a7064] border-b border-[#e8e1d5]">
+                  <th class="py-1 px-1">節次</th><th>一</th><th>二</th><th>三</th><th>四</th><th>五</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[#f2ede4]">
+                ${(APP_STATE.timetableRows || []).map(r => `
+                  <tr>
+                    <td class="py-1 px-1 font-semibold text-[#6b6257] bg-[#fcfaf6]">${escapeHtml(r.period)}</td>
+                    <td class="py-1 px-0.5">${escapeHtml(r.mon)}</td>
+                    <td class="py-1 px-0.5">${escapeHtml(r.tue)}</td>
+                    <td class="py-1 px-0.5">${escapeHtml(r.wed)}</td>
+                    <td class="py-1 px-0.5">${escapeHtml(r.thu)}</td>
+                    <td class="py-1 px-0.5">${escapeHtml(r.fri)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+        }
+      }
+
+      // 2. 學期行事曆
+      const semBox = document.getElementById('semesterCalPreviewBox');
+      if (semBox) {
+        if (APP_STATE.semesterImage) {
+          semBox.innerHTML = `<img src="${APP_STATE.semesterImage}" onclick="openBoardTablePreview('semester')" class="cursor-pointer w-full rounded-xl border border-[#ece5d8] object-cover max-h-48" alt="學期行事曆" />`;
+        } else {
+          semBox.innerHTML = (APP_STATE.semesterEvents || []).map(ev => `
+            <div class="px-2.5 py-1.5 rounded-xl bg-[#faf7f2] border border-[#ece5d8] flex items-start gap-2">
+              <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px] shrink-0">${escapeHtml(ev.date)}</span>
+              <span class="text-[#4c463e]">${escapeHtml(ev.title)}</span>
+            </div>
+          `).join('');
+        }
+      }
+
+      // 3. 班級社團總表
+      const clubBox = document.getElementById('clubsTablePreviewBox');
+      if (clubBox) {
+        if (APP_STATE.clubsImage) {
+          clubBox.innerHTML = `<img src="${APP_STATE.clubsImage}" onclick="openBoardTablePreview('clubs')" class="cursor-pointer w-full rounded-xl border border-[#ece5d8] object-cover max-h-48" alt="班級社團總表" />`;
+        } else {
+          clubBox.innerHTML = (APP_STATE.clubList || []).map(c => `
+            <div class="px-2.5 py-1.5 rounded-xl bg-[#faf7f2] border border-[#ece5d8]">
+              <div class="flex items-center justify-between text-[11px] font-bold text-[#3f3b37]">
+                <span>🎯 ${escapeHtml(c.day)}</span>
+                <span class="text-[#8c8275] font-normal">${escapeHtml(c.note || '')}</span>
+              </div>
+              <p class="text-[#544d44] mt-0.5">${escapeHtml(c.name)}</p>
+            </div>
+          `).join('');
+        }
+      }
+    }
+
+    window.openBoardTablePreview = function(type) {
+      const titles = { timetable: '📚 班級功課表（放大檢視）', semester: '🗓️ 學期行事曆（放大檢視）', clubs: '🎨 班級社團總表（放大檢視）' };
+      document.getElementById('boardTableModalTitle').textContent = titles[type];
+      const body = document.getElementById('boardTableModalBody');
+
+      if (type === 'timetable') {
+        body.innerHTML = APP_STATE.timetableImage
+          ? `<img src="${APP_STATE.timetableImage}" class="w-full rounded-xl border border-[#e5ded2]" />`
+          : document.getElementById('timetablePreviewBox').innerHTML.replace('text-[11px]', 'text-sm');
+      } else if (type === 'semester') {
+        body.innerHTML = APP_STATE.semesterImage
+          ? `<img src="${APP_STATE.semesterImage}" class="w-full rounded-xl border border-[#e5ded2]" />`
+          : document.getElementById('semesterCalPreviewBox').innerHTML;
+      } else {
+        body.innerHTML = APP_STATE.clubsImage
+          ? `<img src="${APP_STATE.clubsImage}" class="w-full rounded-xl border border-[#e5ded2]" />`
+          : document.getElementById('clubsTablePreviewBox').innerHTML;
+      }
+
+      const modal = document.getElementById('boardTableModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.openBoardTableEditor = function(type) {
+      const titles = { timetable: '✏️ 編輯班級功課表（支援貼圖或文字編輯）', semester: '✏️ 編輯學期行事曆（支援貼圖或文字編輯）', clubs: '✏️ 編輯班級社團總表（支援貼圖或文字編輯）' };
+      document.getElementById('boardTableModalTitle').textContent = titles[type];
+      const body = document.getElementById('boardTableModalBody');
+
+      if (type === 'timetable') {
+        const textLines = (APP_STATE.timetableRows || []).map(r => `${r.period}|${r.mon}|${r.tue}|${r.wed}|${r.thu}|${r.fri}`).join('\n');
+        body.innerHTML = `
+          <div class="space-y-3 text-xs">
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+              💡 您可以直接上傳整張<strong>功課表照片/截圖</strong>，或用下方文字表格編輯（格式：<code>節次|一|二|三|四|五</code>）。
+            </div>
+            <div>
+              <label class="block font-bold mb-1">方式一：上傳功課表圖片（上傳後優先顯示圖片）</label>
+              <input type="file" accept="image/*" onchange="handleReferenceTableImageUpload(event, 'timetable')" class="w-full" />
+              ${APP_STATE.timetableImage ? `<button onclick="clearReferenceTableImage('timetable')" class="mt-1 text-rose-600 underline">移除目前圖片改回文字表</button>` : ''}
+            </div>
+            <div>
+              <label class="block font-bold mb-1">方式二：編輯文字課表</label>
+              <textarea id="editTimetableTextArea" rows="8" class="w-full p-2.5 rounded-xl border border-[#dcd3c5] font-mono">${escapeHtml(textLines)}</textarea>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button onclick="closeBoardTableModal()" class="px-4 py-2 rounded-xl bg-[#f3efe8]">取消</button>
+              <button onclick="saveTimetableEdits()" class="px-4 py-2 rounded-xl bg-[#e06d53] text-white font-semibold">儲存功課表</button>
+            </div>
+          </div>
+        `;
+      } else if (type === 'semester') {
+        const textLines = (APP_STATE.semesterEvents || []).map(e => `${e.date}|${e.title}`).join('\n');
+        body.innerHTML = `
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block font-bold mb-1">方式一：上傳學期行事曆圖片/截圖</label>
+              <input type="file" accept="image/*" onchange="handleReferenceTableImageUpload(event, 'semester')" class="w-full" />
+              ${APP_STATE.semesterImage ? `<button onclick="clearReferenceTableImage('semester')" class="mt-1 text-rose-600 underline">移除目前圖片改回文字表</button>` : ''}
+            </div>
+            <div>
+              <label class="block font-bold mb-1">方式二：編輯文字行事曆（每行一筆，格式：<code>週次或日期|活動內容</code>）</label>
+              <textarea id="editSemesterTextArea" rows="8" class="w-full p-2.5 rounded-xl border border-[#dcd3c5]">${escapeHtml(textLines)}</textarea>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button onclick="closeBoardTableModal()" class="px-4 py-2 rounded-xl bg-[#f3efe8]">取消</button>
+              <button onclick="saveSemesterEdits()" class="px-4 py-2 rounded-xl bg-[#e06d53] text-white font-semibold">儲存行事曆</button>
+            </div>
+          </div>
+        `;
+      } else {
+        const textLines = (APP_STATE.clubList || []).map(c => `${c.day}|${c.name}|${c.note || ''}`).join('\n');
+        body.innerHTML = `
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block font-bold mb-1">方式一：上傳班級社團總表圖片/截圖</label>
+              <input type="file" accept="image/*" onchange="handleReferenceTableImageUpload(event, 'clubs')" class="w-full" />
+              ${APP_STATE.clubsImage ? `<button onclick="clearReferenceTableImage('clubs')" class="mt-1 text-rose-600 underline">移除目前圖片改回文字表</button>` : ''}
+            </div>
+            <div>
+              <label class="block font-bold mb-1">方式二：編輯文字社團表（每行一筆，格式：<code>時段|社團名單|備註時間</code>）</label>
+              <textarea id="editClubsTextArea" rows="8" class="w-full p-2.5 rounded-xl border border-[#dcd3c5]">${escapeHtml(textLines)}</textarea>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button onclick="closeBoardTableModal()" class="px-4 py-2 rounded-xl bg-[#f3efe8]">取消</button>
+              <button onclick="saveClubsEdits()" class="px-4 py-2 rounded-xl bg-[#e06d53] text-white font-semibold">儲存社團總表</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const modal = document.getElementById('boardTableModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeBoardTableModal = function() {
+      const modal = document.getElementById('boardTableModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    window.handleReferenceTableImageUpload = function(e, type) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const dataUrl = ev.target.result;
+        if (type === 'timetable') {
+          APP_STATE.timetableImage = dataUrl;
+          await syncSettingsToCloud({ timetableImage: dataUrl });
+        } else if (type === 'semester') {
+          APP_STATE.semesterImage = dataUrl;
+          await syncSettingsToCloud({ semesterImage: dataUrl });
+        } else {
+          APP_STATE.clubsImage = dataUrl;
+          await syncSettingsToCloud({ clubsImage: dataUrl });
+        }
+        renderLeftReferenceTables();
+        closeBoardTableModal();
+        showToast('圖片已儲存並更新至左側看板！', 'success');
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.clearReferenceTableImage = async function(type) {
+      if (type === 'timetable') {
+        APP_STATE.timetableImage = '';
+        await syncSettingsToCloud({ timetableImage: '' });
+      } else if (type === 'semester') {
+        APP_STATE.semesterImage = '';
+        await syncSettingsToCloud({ semesterImage: '' });
+      } else {
+        APP_STATE.clubsImage = '';
+        await syncSettingsToCloud({ clubsImage: '' });
+      }
+      renderLeftReferenceTables();
+      closeBoardTableModal();
+    };
+
+    window.saveTimetableEdits = async function() {
+      const raw = document.getElementById('editTimetableTextArea').value.trim();
+      const rows = raw.split(/\n+/).map(line => {
+        const parts = line.split('|');
+        return {
+          period: (parts[0] || '').trim(),
+          mon: (parts[1] || '').trim(),
+          tue: (parts[2] || '').trim(),
+          wed: (parts[3] || '').trim(),
+          thu: (parts[4] || '').trim(),
+          fri: (parts[5] || '').trim()
+        };
+      }).filter(r => r.period);
+      APP_STATE.timetableRows = rows;
+      await syncSettingsToCloud({ timetableRows: rows });
+      renderLeftReferenceTables();
+      closeBoardTableModal();
+      showToast('班級功課表已儲存！', 'success');
+    };
+
+    window.saveSemesterEdits = async function() {
+      const raw = document.getElementById('editSemesterTextArea').value.trim();
+      const events = raw.split(/\n+/).map(line => {
+        const parts = line.split('|');
+        return { date: (parts[0] || '').trim(), title: (parts[1] || parts[0] || '').trim() };
+      }).filter(e => e.title);
+      APP_STATE.semesterEvents = events;
+      await syncSettingsToCloud({ semesterEvents: events });
+      renderLeftReferenceTables();
+      closeBoardTableModal();
+      showToast('學期行事曆已儲存！', 'success');
+    };
+
+    window.saveClubsEdits = async function() {
+      const raw = document.getElementById('editClubsTextArea').value.trim();
+      const clubs = raw.split(/\n+/).map(line => {
+        const parts = line.split('|');
+        return { day: (parts[0] || '').trim(), name: (parts[1] || '').trim(), note: (parts[2] || '').trim() };
+      }).filter(c => c.day || c.name);
+      APP_STATE.clubList = clubs;
+      await syncSettingsToCloud({ clubList: clubs });
+      renderLeftReferenceTables();
+      closeBoardTableModal();
+      showToast('班級社團總表已儲存！', 'success');
     };
 
     // ==================== 啟動初始化 ====================
