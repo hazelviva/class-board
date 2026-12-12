@@ -5157,44 +5157,59 @@
       return fullText.trim();
     }
 
-    // 僅限「學校行政工作頁」使用：將各處室情報潤飾為下級向女皇陛下恭謹呈報的口吻
-    function polishForEmpressTone(dept, title, bulletLines, dateStr) {
+    // 正常客氣、清晰條列的行政重點摘要潤飾（僅保留重點與時程，不使用宮廷語氣）
+    function formatCleanAdminSummary(dept, title, bulletLines, dateStr) {
       const deptTitle = dept === '全校' ? '全校校務' : `${dept}處`;
-      const formattedBullets = bulletLines
-        .filter(Boolean)
-        .map(line => `▸ ${line.replace(/^[•▸\-\d\.\、\s]+/, '').trim()}`)
+      const cleanedBullets = bulletLines
+        .map(line => line.replace(/^[•▸\-\d\.\、\s]+/, '').trim())
+        .filter(line => line && line.length > 1 && !/^\/\d{1,2}$/.test(line));
+
+      const formattedBullets = cleanedBullets
+        .map(line => `▸ ${line}`)
         .join('\n');
 
       return [
-        `👑 啟稟女皇陛下，微臣謹呈【${deptTitle}】要務「${title}」（預定日期：${dateStr}）：`,
+        `📋 【${deptTitle}】工作重點整理（預計／截止日期：${dateStr}）`,
         ``,
-        formattedBullets || `▸ 謹依通報事項辦理，敬請陛下留意時程。`,
-        ``,
-        `🙏 以上情報微臣已為陛下悉心整理妥當，恭請聖裁與垂覽。`
+        formattedBullets || `▸ 請依通知事項辦理並留意相關時程。`
       ].join('\n');
     }
 
     function detectDeptFromText(text) {
-      if (/教務|教學組|註冊組|設備組|資訊組|領域|研習|段考|作業|課程|閱讀|朗讀|演說|學扶/.test(text)) return '教務';
-      if (/學務|訓育組|生教組|體育組|衛生組|運動會|社團|健康|反毒|防災|朝會/.test(text)) return '學務';
-      if (/總務|事務組|出納組|文書組|修繕|採購|設備|財產|安全檢查/.test(text)) return '總務';
-      if (/輔導|輔導組|資料組|特教組|認輔|親職|家庭教育|心理/.test(text)) return '輔導';
-      if (/人事|差勤|考核|研習時數|公假|薪資/.test(text)) return '人事';
+      if (/教務處|教學組|註冊組|設備組|資訊組|領域|研習|段考|作業|課程|閱讀|朗讀|演說|學扶/.test(text)) return '教務';
+      if (/學務處|學務主任|健康中心|訓育組|生教組|體育組|衛生組|運動會|社團|流感|反毒|防災|朝會/.test(text)) return '學務';
+      if (/總務處|事務組|出納組|文書組|樓梯扶手|修繕|採購|設備|財產|安全檢查/.test(text)) return '總務';
+      if (/輔導處|輔導室|輔導組|資料組|特教組|性影像|性別暴力|認輔|親職|家庭教育|心理/.test(text)) return '輔導';
+      if (/人事室|文康活動|慶生禮金|差勤|考核|研習時數|公假|薪資/.test(text)) return '人事';
       return '全校';
     }
 
     function extractDateFromSegment(text, fallbackDateStr) {
       const yNow = new Date().getFullYear();
-      const rocMatch = text.match(/1(\d{2})\s*[年\/\.\-]\s*(\d{1,2})\s*[月\/\.\-]\s*(\d{1,2})/);
+      // 先修補跨行斷裂的日期（例如 "12 / 31" 或 "12\n/31"）
+      const repaired = (text || '').replace(/(\d{1,3})\s*\/\s*(\d{1,2})/g, '$1/$2');
+
+      const rocMatch = repaired.match(/1(\d{2})\/(\d{1,2})\/(\d{1,2})/);
       if (rocMatch) {
         const y = 1911 + Number(`1${rocMatch[1]}`);
-        return `${y}-${String(rocMatch[2]).padStart(2, '0')}-${String(rocMatch[3]).padStart(2, '0')}`;
+        const m = Number(rocMatch[2]);
+        const d = Number(rocMatch[3]);
+        if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+          return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        }
       }
-      const adMatch = text.match(/(202\d)\s*[年\/\.\-]\s*(\d{1,2})\s*[月\/\.\-]\s*(\d{1,2})/);
+
+      const adMatch = repaired.match(/(202\d)\/(\d{1,2})\/(\d{1,2})/);
       if (adMatch) {
-        return `${adMatch[1]}-${String(adMatch[2]).padStart(2, '0')}-${String(adMatch[3]).padStart(2, '0')}`;
+        const m = Number(adMatch[2]);
+        const d = Number(adMatch[3]);
+        if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+          return `${adMatch[1]}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        }
       }
-      const mdMatch = text.match(/(\d{1,2})\s*[\/月]\s*(\d{1,2})\s*日?(?:\s*[\(（][一二三四五六日][\)）])?/);
+
+      // 必須同時具備「完整月份(1~12)」與「日期(1~31)」，避免抓到殘缺的 "/31"
+      const mdMatch = repaired.match(/(?:^|[^\d\/])(1[0-2]|0?[1-9])\s*[\/月]\s*(3[01]|[12]\d|0?[1-9])(?:\s*日)?(?:\s*[\(（][一二三四五六日][\)）])?(?!\d)/);
       if (mdMatch) {
         const mNum = Number(mdMatch[1]);
         const dNum = Number(mdMatch[2]);
@@ -5206,87 +5221,103 @@
     }
 
     function localSmartParseAdminDocument(rawText, fileName, fallbackDateStr) {
-      const baseDate = extractDateFromSegment(`${fileName || ''}\n${rawText || ''}`, fallbackDateStr);
-      const normalized = (rawText || '')
+      // 1. 先修補跨行斷裂的月/日與編號
+      const preCleaned = (rawText || '')
         .replace(/\r/g, '\n')
-        .replace(/([一二三四五六七八九十]+、|【[^】]+】|\d+\.\s*)/g, '\n$1')
-        .replace(/(\d{1,2}\/\d{1,2}\s*[\(（][一二三四五六日][\)）])/g, '\n$1');
+        .replace(/(\d{1,3})\s*\n\s*\/\s*(\d{1,2})/g, '$1/$2')
+        .replace(/(\d{1,3})\s*\/\s*(\d{1,2})/g, '$1/$2');
 
-      const rawLines = normalized
-        .split('\n')
-        .map(s => s.replace(/\s+/g, ' ').trim())
-        .filter(Boolean);
+      const baseDate = extractDateFromSegment(`${fileName || ''}\n${preCleaned}`, fallbackDateStr);
 
-      // 合併碎裂的短行（例如時間 8:00、地點 2F 被 PDF 切斷）
-      const mergedLines = [];
-      for (const line of rawLines) {
-        if (
-          mergedLines.length > 0 &&
-          (line.length <= 10 || /^[:：，,。\)）]/.test(line) || /^\d{1,2}:\d{2}$/.test(line))
-        ) {
-          mergedLines[mergedLines.length - 1] += ` ${line}`;
-        } else {
-          mergedLines.push(line);
-        }
-      }
+      // 2. 依「處室／組別大標題」切分區塊，確保教務、學務、總務、輔導、人事各自獨立成卡
+      const sectionSplitRegex = /(?=(?:教務處|學務處|總務處|輔導處|輔導室|人事室|會計室|一、【教學組】|一、【健康中心】|二、【學務主任】|一、【事務組】|一、【輔導組】|116年度文康活動))/g;
+      const rawSections = preCleaned.split(sectionSplitRegex).map(s => s.trim()).filter(Boolean);
 
-      // 依處室或日期事件拆分為獨立卡片
       const cards = [];
-      let currentDept = detectDeptFromText(`${fileName || ''}\n${rawText || ''}`);
-      let currentBucket = [];
-      let currentDate = baseDate;
-      let currentTitle = '';
+      let inheritedDept = detectDeptFromText(`${fileName || ''}\n${preCleaned}`);
 
-      const flushBucket = () => {
-        if (currentBucket.length === 0) return;
-        const title = (currentTitle || currentBucket[0] || fileName || '校務通知事項')
-          .replace(/^[一二三四五六七八九十\d\.\、\s:：]+/, '')
-          .slice(0, 38) || '校務通知事項';
-        cards.push({
-          dept: currentDept,
-          title,
-          dateStr: currentDate,
-          summary: polishForEmpressTone(currentDept, title, currentBucket, currentDate)
-        });
-        currentBucket = [];
-        currentTitle = '';
-      };
-
-      for (const line of mergedLines) {
-        // 偵測處室切換標題
-        const deptHeaderMatch = line.match(/^(教務處|學務處|總務處|輔導室|人事室)/);
-        if (deptHeaderMatch) {
-          flushBucket();
-          currentDept = deptHeaderMatch[1].slice(0, 2);
-          continue;
+      for (const sec of rawSections) {
+        // 偵測此區塊所屬處室
+        const detected = detectDeptFromText(sec);
+        if (detected !== '全校' || /^(教務處|學務處|總務處|輔導處|輔導室|人事室)/.test(sec)) {
+          inheritedDept = detected;
         }
 
-        // 偵測含明確日期的新事件條目（例如 12/07(一) 國語朗讀、1. 今日 12/8(二) 國語演說比賽...）
-        const hasSpecificDate = /(\d{1,2}\s*[\/月]\s*\d{1,2})/.test(line);
-        const isNumberedItem = /^(\d+[\.\、]|[一二三四五六七八九十]+、|【)/.test(line);
+        // 過濾掉單獨一行的處室標籤與純 URL 雜訊，並合併碎裂短行
+        const lines = sec
+          .replace(/([一二三四五六七八九十]+、|【[^】]+】|(?<!\d)\d+\.\s+)/g, '\n$1')
+          .split('\n')
+          .map(s => s.replace(/\s+/g, ' ').trim())
+          .filter(line => line && !/^(教務處|學務處|總務處|輔導處|輔導室|人事室|會計室|重要行事[:：]?)$/.test(line));
 
-        if ((hasSpecificDate || isNumberedItem) && currentBucket.length >= 2) {
-          flushBucket();
+        if (lines.length === 0) continue;
+
+        const mergedLines = [];
+        for (const line of lines) {
+          if (
+            mergedLines.length > 0 &&
+            (line.length <= 8 || /^[:：，,。\)）]/.test(line) || /^\d{1,2}:\d{2}$/.test(line))
+          ) {
+            mergedLines[mergedLines.length - 1] += ` ${line}`;
+          } else {
+            mergedLines.push(line);
+          }
         }
 
-        if (hasSpecificDate) {
-          currentDate = extractDateFromSegment(line, baseDate);
+        // 在同一處室區塊內，若有不同明確截止／活動日期的子項目，再細分為獨立卡片
+        let subBucket = [];
+        let subDate = extractDateFromSegment(mergedLines.slice(0, 3).join(' '), baseDate);
+        let subTitle = '';
+
+        const flushSub = () => {
+          if (subBucket.length === 0) return;
+          // 過濾純連結或不完整殘句作為標題
+          const cleanCandidate = (subTitle || subBucket[0] || '')
+            .replace(/https?:\/\/\S+/g, '')
+            .replace(/^[一二三四五六七八九十\d\.\、\s:：\(\)（）]+/, '')
+            .trim();
+          const finalTitle = (cleanCandidate.length >= 3 ? cleanCandidate : `${inheritedDept}處工作事項`).slice(0, 36);
+
+          cards.push({
+            dept: inheritedDept,
+            title: finalTitle,
+            dateStr: /^\d{4}-\d{2}-\d{2}$/.test(subDate) ? subDate : baseDate,
+            summary: formatCleanAdminSummary(inheritedDept, finalTitle, subBucket, subDate)
+          });
+          subBucket = [];
+          subTitle = '';
+        };
+
+        for (const line of mergedLines) {
+          const lineDate = extractDateFromSegment(line, '');
+          const isMajorBullet = /^(\d+[\.\、]|[一二三四五六七八九十]+、|【[^】]+】)/.test(line);
+
+          if (lineDate && lineDate !== subDate && subBucket.length >= 1) {
+            flushSub();
+            subDate = lineDate;
+          } else if (isMajorBullet && subBucket.length >= 4) {
+            flushSub();
+            if (lineDate) subDate = lineDate;
+          } else if (lineDate && subBucket.length === 0) {
+            subDate = lineDate;
+          }
+
+          if (!subTitle && !/^https?:\/\//.test(line) && line.replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g, '').length >= 4) {
+            subTitle = line;
+          }
+          subBucket.push(line);
         }
-        if (!currentTitle && line.length >= 4) {
-          currentTitle = line;
-        }
-        currentBucket.push(line);
+        flushSub();
       }
-      flushBucket();
 
       if (cards.length > 0) return cards;
 
-      const fallbackTitle = (fileName ? fileName.replace(/\.[^/.]+$/, '') : '校務通知事項').slice(0, 38);
+      const fallbackTitle = (fileName ? fileName.replace(/\.[^/.]+$/, '') : '校務通知事項').slice(0, 36);
       return [{
-        dept: currentDept,
+        dept: inheritedDept,
         title: fallbackTitle,
         dateStr: baseDate,
-        summary: polishForEmpressTone(currentDept, fallbackTitle, mergedLines.slice(0, 12), baseDate)
+        summary: formatCleanAdminSummary(inheritedDept, fallbackTitle, [preCleaned.slice(0, 300)], baseDate)
       }];
     }
 
@@ -5306,58 +5337,27 @@
 
       try {
         const todayStr = toLocalDateStr(new Date());
-        const systemPrompt = `你是一位侍奉女皇陛下的忠誠行政秘書（僅限學校行政工作頁使用此風格）。
+        const systemPrompt = `你是一位細心的學校行政資料整理助手。
 請從提供的學校公文、校務通報、行事曆、照片或文字中，按「處室」與「不同日期事件」拆分成多筆獨立行政工作卡片。
-今天日期是 ${todayStr}（若文件中只有月/日沒有年份，請自動推算最合理的年份；若遇到民國年如 115 年請換算為西元 2026 年）。
+今天日期是 ${todayStr}（若文件中只有月/日沒有年份，請自動推算最合理的年份；若遇到民國年如 115 年請換算為西元 2026 年；請務必輸出完整的 YYYY-MM-DD 格式，不可出現殘缺日期如 /31）。
 每筆工作必須歸類到以下六個處室之一：「全校」、「教務」、「學務」、「總務」、「輔導」、「人事」。
-每張卡片的 summary 必須經過字句潤飾與條列排版，並全程使用下級向女皇陛下客氣恭謹呈報、提醒、布達的敬語口吻（例如開頭「👑 啟稟女皇陛下，微臣謹呈……」、條列重點「▸ ……」、結尾「🙏 恭請陛下聖裁與垂覽。」）。`;
+每張卡片的 summary 請用正常、客氣、清晰條列的中文整理重點與時程。`;
 
         const userParts = [{
-          text: `請將以下內容按不同處室與日期拆分成獨立卡片，並以恭謹呈報女皇陛下的語氣潤飾後回傳 JSON 陣列。每個物件包含：
+          text: `請將以下內容按不同處室與日期拆分成獨立卡片，並整理為清晰條列重點後回傳 JSON 陣列。每個物件包含：
 - dept: 處室名稱（只能是：全校、教務、學務、總務、輔導、人事）
-- title: 簡潔明確的活動或工作標題
-- dateStr: YYYY-MM-DD 格式的截止日或活動日期（若完全沒寫日期請填 ${todayStr}）
-- summary: 經過女皇陛下敬語潤飾與清晰條列排版後的完整內文
+- title: 簡潔明確的活動或工作標題（不可為純網址或不完整斷句）
+- dateStr: 完整的 YYYY-MM-DD 格式截止日或活動日期（若無明確日期請填 ${todayStr}）
+- summary: 經過正常客氣語氣與條列排版後的完整工作重點
 ${extraText ? `\n補充公告文字：\n${extraText}` : ''}`
         }];
-
-        let sourceFileName = file ? file.name : '文字公告匯入';
-        let uploadedEvidenceImageUrl = '';
-        let sourceFileDataUrl = '';
-        let sourceFileMime = '';
-        let sourceRawText = extraText || '';
-        const isOversizedFile = Boolean(file && file.size > 750 * 1024);
-
-        if (file) {
-          const lowerName = file.name.toLowerCase();
-          sourceFileMime = file.type || '';
-          if (lowerName.endsWith('.docx')) {
-            const wordText = await extractDocxText(file);
-            sourceRawText = [wordText, extraText].filter(Boolean).join('\n\n');
-            userParts.push({ text: `\n以下是 Word 文件內容：\n${wordText}` });
-            if (!isOversizedFile) {
-              const b64Doc = await fileToBase64Pure(file);
-              sourceFileDataUrl = `data:${file.type || 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'};base64,${b64Doc}`;
-            }
-          } else if (lowerName.endsWith('.pdf') || file.type === 'application/pdf') {
-            const extractedPdfText = await extractPdfTextLocal(file).catch(() => '');
-            sourceRawText = [extractedPdfText, extraText].filter(Boolean).join('\n\n');
-            if (!isOversizedFile) {
-              const b64 = await fileToBase64Pure(file);
-              userParts.push({ inlineData: { mimeType: 'application/pdf', data: b64 } });
-              sourceFileDataUrl = `data:application/pdf;base64,${b64}`;
-            } else if (extractedPdfText) {
-              userParts.push({ text: `\n以下是 PDF 文件擷取文字：\n${extractedPdfText}` });
-            }
-          } else if (file.type.startsWith('image/')) {
-            const compressedDataUrl = await compressImageToDataUrl(file, 1200, 0.8);
-            uploadedEvidenceImageUrl = compressedDataUrl;
-            const b64 = compressedDataUrl.split(',')[1];
-            userParts.push({ inlineData: { mimeType: 'image/jpeg', data: b64 } });
-          }
-        }
-
-        let parsedItems = [];
+      try {
+        const todayStr = toLocalDateStr(new Date());
+        const systemPrompt = `你是一位專業的學校行政工作整理助手。
+請從提供的學校公文、校務通報、行事曆、照片或文字中，按「處室」與「不同工作項目／日期」拆分成多筆獨立行政工作卡片。
+今天日期是 ${todayStr}（若文件中只有月/日沒有年份，請自動推算最合理的年份；若遇到民國年如 115 年請換算為西元 2026 年，116 年換算為 2027 年）。
+每筆工作必須歸類到以下六個處室之一：「全校」、「教務」、「學務」、「總務」、「輔導」、「人事」。
+每張卡片的 summary 請使用正常、客氣精簡的條列重點整理（例如「• 項目說明…」），不需要角色扮演或誇張語氣。`;
         const customKey = getSavedGeminiApiKey();
 
         try {
