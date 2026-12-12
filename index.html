@@ -202,6 +202,12 @@
             <i data-lucide="sliders-horizontal" class="w-4 h-4 text-vocus-coral"></i>
             <span class="hidden sm:inline">後台管理</span>
           </button>
+
+          <button onclick="openPasswordSettingsModal()"
+            class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition cursor-pointer">
+            <i data-lucide="key-round" class="w-4 h-4 text-amber-600"></i>
+            <span>變更密碼</span>
+          </button>
         </div>
 
         <!-- 版主登入 / 登出切換鈕 -->
@@ -1141,16 +1147,16 @@
 
       <!-- 區塊 3：變更版主密碼與密碼提示語 -->
       <section class="space-y-3 pt-3 border-t border-vocus-border">
-        <h4 class="font-cute text-lg font-bold text-vocus-ink">3. 變更版主登入密碼與密碼提示語</h4>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <h4 class="font-cute text-lg font-bold text-vocus-ink">1. 網站標題與簡介</h4>
+        <div class="grid grid-cols-1 gap-3">
           <div>
-            <label class="block text-sm font-medium text-vocus-sub mb-1">新管理密碼（留白則維持原密碼）</label>
-            <input id="backendNewPasswordInput" type="password" placeholder="輸入新密碼..."
+            <label class="block text-sm font-medium text-vocus-sub mb-1">網站主標題</label>
+            <input id="backendDbTitleInput" type="text" placeholder="例如：301 班級電子聯絡簿"
               class="w-full px-3.5 py-2 text-base rounded-xl border border-vocus-border focus:outline-none focus:border-vocus-coral" />
           </div>
           <div>
-            <label class="block text-sm font-medium text-vocus-sub mb-1">密碼提示語（顯示於登入視窗）</label>
-            <input id="backendPasswordHintInput" type="text" placeholder="例如：我的生日四碼、學校分機..."
+            <label class="block text-sm font-medium text-vocus-sub mb-1">副標題簡介</label>
+            <input id="backendDbSubtitleInput" type="text" placeholder="每日功課、黑板紀錄與班級布告欄..."
               class="w-full px-3.5 py-2 text-base rounded-xl border border-vocus-border focus:outline-none focus:border-vocus-coral" />
           </div>
         </div>
@@ -1164,20 +1170,20 @@
         <div class="flex gap-2">
           <input id="newCategoryNameInput" type="text" placeholder="輸入新分類名稱（例如：今日功課、參考解答）..."
             class="flex-1 px-3.5 py-2 text-base rounded-xl border border-vocus-border focus:outline-none focus:border-vocus-coral" />
-          <button type="button" onclick="addNewCategoryFromBackend()"
-            class="px-4 py-2 rounded-xl text-sm font-semibold bg-vocus-sage text-white hover:opacity-90 cursor-pointer shrink-0">
-            ＋ 新增分類
-          </button>
-        </div>
-        <div id="backendCategoriesList" class="space-y-2"></div>
-      </section>
-
-      <!-- 區塊 3：變更版主密碼 -->
+      <!-- 區塊 3：變更版主密碼與密碼提示語 -->
       <section class="space-y-3 pt-3 border-t border-vocus-border">
-        <h4 class="font-cute text-lg font-bold text-vocus-ink">3. 變更版主登入密碼</h4>
-        <div class="flex flex-col sm:flex-row gap-2.5">
-          <input id="backendNewPasswordInput" type="password" placeholder="輸入新密碼（留白則維持原密碼）"
-            class="flex-1 px-3.5 py-2 text-base rounded-xl border border-vocus-border focus:outline-none focus:border-vocus-coral" />
+        <h4 class="font-cute text-lg font-bold text-vocus-ink">3. 變更版主登入密碼與密碼提示語</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium text-vocus-sub mb-1">新管理密碼（留白則維持原密碼）</label>
+            <input id="backendNewPasswordInput" type="password" placeholder="輸入新密碼..."
+              class="w-full px-3.5 py-2 text-base rounded-xl border border-vocus-border focus:outline-none focus:border-vocus-coral" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-vocus-sub mb-1">密碼提示語（顯示於登入視窗）</label>
+            <input id="backendPasswordHintInput" type="text" placeholder="例如：我的生日四碼、學校分機..."
+              class="w-full px-3.5 py-2 text-base rounded-xl border border-vocus-border focus:outline-none focus:border-vocus-coral" />
+          </div>
         </div>
       </section>
 
@@ -1494,6 +1500,52 @@
       </div>
 
       <div id="adminDocViewerBody" class="flex-1 overflow-auto p-4 sm:p-6 bg-[#F6F4EF]"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 7-8. 專屬「變更管理密碼與密碼提示語」獨立 Modal ==================== -->
+  <div id="passwordSettingsModal" class="fixed inset-0 z-50 hidden bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-vocus-border max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-vocus-border">
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🔑</span>
+          <h3 class="font-cute text-xl font-bold text-vocus-ink">變更管理密碼與提示語</h3>
+        </div>
+        <button type="button" onclick="closePasswordSettingsModal()" class="p-1.5 rounded-full hover:bg-vocus-soft text-vocus-sub cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="savePasswordAndHintFromModal(event)" class="space-y-4">
+        <div class="rounded-2xl bg-amber-50/80 border border-amber-200/80 p-3.5 text-xs sm:text-sm text-amber-900">
+          💡 設定完成後將立即同步至雲端，下次點「版主登入」時就會顯示您設定的新密碼提示語喔！
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-vocus-ink mb-1">設定新的管理密碼（留白則維持原密碼不變）</label>
+          <input id="quickModalNewPasswordInput" type="password" placeholder="請輸入新密碼..."
+            class="w-full px-4 py-2.5 text-base rounded-2xl border border-vocus-border focus:outline-none focus:border-vocus-coral" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-vocus-ink mb-1">登入畫面顯示的「密碼提示語」</label>
+          <input id="quickModalPasswordHintInput" type="text" placeholder="例如：老師生日四碼、學校分機號碼..."
+            class="w-full px-4 py-2.5 text-base rounded-2xl border border-vocus-border focus:outline-none focus:border-vocus-coral" />
+          <p class="text-xs text-vocus-sub mt-1">此文字會顯示在訪客/老師點開登入視窗時的「密碼提示：○○○○」位置。</p>
+        </div>
+
+        <div class="pt-3 border-t border-vocus-border flex justify-end gap-2.5">
+          <button type="button" onclick="closePasswordSettingsModal()"
+            class="px-4 py-2 rounded-xl text-sm font-medium text-vocus-sub hover:bg-vocus-soft cursor-pointer">
+            取消
+          </button>
+          <button type="submit"
+            class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-sm sm:text-base font-semibold bg-vocus-coral hover:bg-vocus-coralHover text-white shadow-2xs cursor-pointer">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>儲存密碼與提示語</span>
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -3404,6 +3456,30 @@
 
     window.closeBackendModal = function () {
       document.getElementById('backendModal').classList.add('hidden');
+    };
+
+    window.openPasswordSettingsModal = function () {
+      document.getElementById('quickModalNewPasswordInput').value = '';
+      document.getElementById('quickModalPasswordHintInput').value = APP_STATE.settings.passwordHint || '';
+      document.getElementById('passwordSettingsModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('quickModalPasswordHintInput').focus(), 80);
+    };
+
+    window.closePasswordSettingsModal = function () {
+      document.getElementById('passwordSettingsModal').classList.add('hidden');
+    };
+
+    window.savePasswordAndHintFromModal = async function (e) {
+      e.preventDefault();
+      const newPwd = document.getElementById('quickModalNewPasswordInput').value.trim();
+      const newHint = document.getElementById('quickModalPasswordHintInput').value.trim();
+
+      if (newPwd) APP_STATE.settings.adminPassword = newPwd;
+      APP_STATE.settings.passwordHint = newHint;
+
+      closePasswordSettingsModal();
+      await persistSettingsToCloud();
+      showToast(newPwd ? '已更新管理密碼與密碼提示語並同步至雲端！' : '已更新密碼提示語並同步至雲端！', '🔑');
     };
 
     function renderBackendCategoriesList() {
