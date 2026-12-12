@@ -4383,7 +4383,7 @@
 
     window.setAdminStatusFilter = function (status) {
       APP_STATE.adminStatusFilter = status;
-      if (status !== 'ALL') {
+      if (status === 'ALL' || status !== 'ALL') {
         APP_STATE.adminSelectedDateStr = '';
       }
       renderAdminTimeFilterBar();
@@ -4527,6 +4527,12 @@
 
     window.toggleAdminDateFilter = function (dStr) {
       APP_STATE.adminSelectedDateStr = APP_STATE.adminSelectedDateStr === dStr ? '' : dStr;
+      if (APP_STATE.adminSelectedDateStr) {
+        APP_STATE.adminStatusFilter = 'ALL';
+        APP_STATE.adminSelectedDept = 'ALL';
+      }
+      renderAdminDeptBanner();
+      renderAdminTimeFilterBar();
       renderAdminCalendar();
       renderAdminTasksStream();
     };
