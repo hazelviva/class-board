@@ -1251,7 +1251,7 @@
       <div class="flex items-center justify-between pb-3 border-b border-vocus-border">
         <div class="flex items-center gap-2">
           <span class="text-2xl">✨</span>
-          <h3 class="font-cute text-xl font-bold text-vocus-ink">AI 一鍵上傳公文 / 照片 / 行事曆</h3>
+          <h3 class="font-cute text-xl font-bold text-vocus-ink">AI 一鍵上傳公文 / 照片 / 行事曆 <span class="text-xs font-normal text-vocus-sage bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">v2.5 完整聚合版</span></h3>
         </div>
         <button type="button" onclick="closeAdminAiUploadModal()" class="p-1.5 rounded-full hover:bg-vocus-soft text-vocus-sub cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -5043,15 +5043,18 @@
       try {
         const oldList = [...APP_STATE.adminTasks];
         APP_STATE.adminTasks = [];
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
         saveToLocalBackup();
         if (APP_STATE.cloudReady && APP_STATE.db) {
-          const batch = writeBatch(APP_STATE.db);
-          oldList.forEach(t => batch.delete(doc(APP_STATE.db, 'artifacts', APP_STATE.appId, 'public', 'data', 'adminTasks', t.id)));
-          await batch.commit();
+          for (let i = 0; i < oldList.length; i += 400) {
+            const batch = writeBatch(APP_STATE.db);
+            oldList.slice(i, i + 400).forEach(t => batch.delete(doc(APP_STATE.db, 'artifacts', APP_STATE.appId, 'public', 'data', 'adminTasks', t.id)));
+            await batch.commit();
+          }
         }
         closeDeleteAllAdminTasksModal();
         renderAdminWorkspace();
-        showToast('已清空全部學校行政文章，新學期重新開始！', '🧹');
+        showToast('已徹底清空雲端與本機全部行政文章，歡迎重新匯入！', '🧹');
       } catch (err) {
         console.error('清空行政文章失敗:', err);
         showToast('清空過程中發生錯誤，請稍後再試', '⚠️');
@@ -5265,10 +5268,17 @@
       const headerChunk = `${fileName || ''}\n${preCleaned.slice(0, 260)}`;
       const docBaseDate = extractDateFromSegment(headerChunk, fallbackDateStr, false);
 
-      // 2. 移除頁面最上方「重要行事：12/07(一) 國語朗讀...」總表目錄區塊（避免與下方詳細說明重複產生兩次）
-      const bodyWithoutToc = preCleaned.replace(/重要行事[:：]\s*(?:\d{1,2}\/\d{1,2}\s*[\(（][一二三四五六日][\)）][^\n]*\n?){2,}/g, '\n');
+      // 2. 徹底移除最上方「重要行事：12/07(一)... 到 一、【教學組】之前」的總表目錄區塊，避免與下方詳細內文重複撞名
+      let bodyWithoutToc = preCleaned;
+      const firstGroupIdx = bodyWithoutToc.search(/一、【[^】]+】/);
+      if (firstGroupIdx > 0) {
+        const beforeFirstGroup = bodyWithoutToc.slice(0, firstGroupIdx);
+        if (/重要行事/.test(beforeFirstGroup)) {
+          bodyWithoutToc = bodyWithoutToc.slice(firstGroupIdx);
+        }
+      }
 
-      // 3. 依照真正的「處室／組別／大項標題」切出完整主題區塊（不因細項問題 1~16 切碎）
+      // 3. 依照真正的「組別／大項標題」切出完整主題區塊（絕不因細項問題 1~16 切碎）
       const majorSectionRegex = /(?=(?:[一二三四五六七八九十]+、【[^】]+】|（[一二三四五六七八九十]+）(?:文康活動|慶生禮金)|教務處\s*重要行事|學務處\s*重要行事|總務處\s*重要行事|輔導處\s*重要行事|人事室\s*重要行事|會計室\s*重要行事))/g;
       const majorBlocks = bodyWithoutToc.split(majorSectionRegex).map(b => b.trim()).filter(Boolean);
 
@@ -5276,7 +5286,7 @@
       let currentDept = detectDeptFromText(headerChunk);
 
       for (const block of majorBlocks) {
-        // 偵測區塊處室（注意：排除「簽會會計室人事室」這種公文流程內文誤觸發處室切換）
+        // 偵測區塊處室（排除「簽會會計室人事室」這種核銷流程內文誤觸發處室切換）
         const blockHead = block.slice(0, 80);
         if (/【教學組】|教務處/.test(blockHead)) currentDept = '教務';
         else if (/【健康中心】|【學務主任】|學務處/.test(blockHead)) currentDept = '學務';
@@ -5293,7 +5303,7 @@
 
         if (rawLines.length === 0) continue;
 
-        // 合併被表格斷開的殘句（例如行尾只有 "2." 或 "例:"）
+        // 合併被表格斷開的殘句
         const lines = [];
         for (const l of rawLines) {
           if (lines.length > 0 && (/^(例[:：]|or|或|fr|\d{1,2}:\d{2})$/i.test(l) || l.length <= 5)) {
@@ -5303,7 +5313,7 @@
           }
         }
 
-        // 若是「教學組」這類包含多個不同日期工作的區塊，依編號項目（1. 2. 3. 4. 5.）各自拆成獨立卡片
+        // 僅有【教學組】底下包含多個不同日期工作的項目（1. 2. 3. 4. 5.）才依編號各自拆成獨立卡片
         const isMultiEventScheduleBlock = /【教學組】/.test(blockHead);
 
         if (isMultiEventScheduleBlock) {
@@ -5337,12 +5347,10 @@
           }
           flushTeachingItem();
         } else {
-          // 其他完整主題（如健康中心流感通報、學務主任宣導、事務組扶手安全、輔導組性剝削宣導、文康活動、慶生禮金）
-          // 完整聚合為同一張卡片，絕不切碎！
+          // 其他完整主題完整聚合為同一張卡片，絕不切碎
           const fullBlockText = lines.join('\n');
           const blockDate = extractDateFromSegment(fullBlockText, docBaseDate, true);
 
-          // 提煉乾淨有意義的卡片標題
           let titleCandidate = '';
           const groupMatch = blockHead.match(/【([^】]+)】/);
           if (/文康活動/.test(block)) {
