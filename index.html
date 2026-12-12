@@ -5337,11 +5337,11 @@
 
       try {
         const todayStr = toLocalDateStr(new Date());
-        const systemPrompt = `你是一位細心的學校行政資料整理助手。
-請從提供的學校公文、校務通報、行事曆、照片或文字中，按「處室」與「不同日期事件」拆分成多筆獨立行政工作卡片。
-今天日期是 ${todayStr}（若文件中只有月/日沒有年份，請自動推算最合理的年份；若遇到民國年如 115 年請換算為西元 2026 年；請務必輸出完整的 YYYY-MM-DD 格式，不可出現殘缺日期如 /31）。
+        const systemPrompt = `你是一位專業的學校行政工作整理助手。
+請從提供的學校公文、校務通報、行事曆、照片或文字中，按「處室」與「不同工作項目／日期」拆分成多筆獨立行政工作卡片。
+今天日期是 ${todayStr}（若文件中只有月/日沒有年份，請自動推算最合理的年份；若遇到民國年如 115 年請換算為西元 2026 年，116 年換算為 2027 年；請務必輸出完整的 YYYY-MM-DD 格式，不可出現殘缺日期如 /31）。
 每筆工作必須歸類到以下六個處室之一：「全校」、「教務」、「學務」、「總務」、「輔導」、「人事」。
-每張卡片的 summary 請用正常、客氣、清晰條列的中文整理重點與時程。`;
+每張卡片的 summary 請使用正常、客氣精簡的條列重點整理（例如「▸ 項目說明…」），不需要角色扮演或誇張語氣。`;
 
         const userParts = [{
           text: `請將以下內容按不同處室與日期拆分成獨立卡片，並整理為清晰條列重點後回傳 JSON 陣列。每個物件包含：
@@ -5351,13 +5351,42 @@
 - summary: 經過正常客氣語氣與條列排版後的完整工作重點
 ${extraText ? `\n補充公告文字：\n${extraText}` : ''}`
         }];
-      try {
-        const todayStr = toLocalDateStr(new Date());
-        const systemPrompt = `你是一位專業的學校行政工作整理助手。
-請從提供的學校公文、校務通報、行事曆、照片或文字中，按「處室」與「不同工作項目／日期」拆分成多筆獨立行政工作卡片。
-今天日期是 ${todayStr}（若文件中只有月/日沒有年份，請自動推算最合理的年份；若遇到民國年如 115 年請換算為西元 2026 年，116 年換算為 2027 年）。
-每筆工作必須歸類到以下六個處室之一：「全校」、「教務」、「學務」、「總務」、「輔導」、「人事」。
-每張卡片的 summary 請使用正常、客氣精簡的條列重點整理（例如「• 項目說明…」），不需要角色扮演或誇張語氣。`;
+
+        let sourceFileName = '';
+        let sourceRawText = extraText || '';
+        let uploadedEvidenceImageUrl = '';
+        const isOversizedFile = Boolean(file && file.size > 750 * 1024);
+
+        if (file) {
+          sourceFileName = file.name;
+          const lowerName = file.name.toLowerCase();
+          if (file.type.startsWith('image/')) {
+            const compressed = await compressImageToDataUrl(file, 1300, 0.82);
+            if (!isOversizedFile) {
+              uploadedEvidenceImageUrl = compressed;
+            }
+            userParts.push({
+              inlineData: { mimeType: 'image/jpeg', data: compressed.split(',')[1] }
+            });
+          } else if (lowerName.endsWith('.docx')) {
+            const docText = await extractDocxText(file);
+            sourceRawText = [sourceRawText, docText].filter(Boolean).join('\n');
+            userParts.push({ text: `\nWord 文件內容：\n${docText}` });
+          } else if (lowerName.endsWith('.pdf') || file.type === 'application/pdf') {
+            const pdfText = await extractPdfTextLocal(file);
+            sourceRawText = [sourceRawText, pdfText].filter(Boolean).join('\n');
+            if (pdfText) {
+              userParts.push({ text: `\nPDF 文件內容：\n${pdfText}` });
+            } else {
+              const pdfB64 = await fileToBase64Pure(file);
+              userParts.push({
+                inlineData: { mimeType: 'application/pdf', data: pdfB64 }
+              });
+            }
+          }
+        }
+
+        let parsedItems = [];
         const customKey = getSavedGeminiApiKey();
 
         try {
