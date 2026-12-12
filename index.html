@@ -15,7 +15,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <style>
     html {
-      font-size: 16px;
+      font-size: 18px;
     }
     body {
       font-family: 'Noto Sans TC', 'Inter', sans-serif;
@@ -23,15 +23,15 @@
       color: #3f3b37;
       background-image: radial-gradient(#e5dfd5 1px, transparent 1px);
       background-size: 22px 22px;
-      font-size: 15px;
+      font-size: 16.5px;
     }
 
     /* 部落格網誌風左右對齊內文 */
     .blog-justify {
       text-align: justify;
       text-justify: inter-ideograph;
-      line-height: 1.9;
-      font-size: 15.5px;
+      line-height: 1.95;
+      font-size: 17px;
       word-break: break-word;
     }
 
@@ -202,18 +202,18 @@
           <!-- 即時日期與時鐘 -->
           <div class="bg-white rounded-2xl p-4 border border-[#e8e1d5] shadow-xs flex items-center justify-between">
             <div>
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 text-rose-600 border border-rose-100">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-600 border border-rose-100">
                 ● 即時日曆時鐘
               </span>
               <div class="mt-1.5 flex items-baseline gap-2">
-                <span id="clockDayNum" class="text-3xl font-bold text-[#3f3b37]">12</span>
-                <span id="clockWeekday" class="text-sm font-medium text-[#7a7064]">星期六</span>
+                <span id="clockDayNum" class="text-4xl font-bold text-[#3f3b37]">12</span>
+                <span id="clockWeekday" class="text-base font-medium text-[#7a7064]">星期六</span>
               </div>
-              <p id="clockFullDate" class="text-xs text-[#9a8f80] mt-0.5">2026 年 12 月 12 日</p>
+              <p id="clockFullDate" class="text-sm text-[#9a8f80] mt-0.5">2026 年 12 月 12 日</p>
             </div>
             <div class="text-right">
-              <div id="clockTimeText" class="text-xl font-bold font-mono text-[#3f3b37]">12:00:00</div>
-              <div id="clockPeriodText" class="text-xs text-[#9a8f80] mt-0.5">下午</div>
+              <div id="clockTimeText" class="text-2xl font-bold font-mono text-[#3f3b37]">12:00:00</div>
+              <div id="clockPeriodText" class="text-sm text-[#9a8f80] mt-0.5">下午</div>
             </div>
           </div>
 
@@ -221,14 +221,14 @@
           <div class="bg-white rounded-2xl p-4 border border-[#e8e1d5] shadow-xs">
             <div class="flex items-center justify-between mb-2">
               <div class="flex items-center gap-1.5">
-                <span class="text-sm font-bold text-[#3f3b37]" id="petNameLabel">🐾 小書僮「雲朵麻糬」</span>
-                <span id="petStageBadge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">成長 Lv.1</span>
+                <span class="text-base font-bold text-[#3f3b37]" id="petNameLabel">🐾 小書僮「雲朵麻糬」</span>
+                <span id="petStageBadge" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">成長 Lv.1</span>
               </div>
               <div class="flex items-center gap-1">
-                <button onclick="cyclePetWeather('journal')" class="px-2 py-0.5 rounded-full text-[11px] bg-[#f5f1ea] hover:bg-[#ebe4d8] text-[#6b6257] border border-[#e3dcd0]" title="切換花園天氣情境">
+                <button onclick="cyclePetWeather('journal')" class="px-2.5 py-0.5 rounded-full text-xs bg-[#f5f1ea] hover:bg-[#ebe4d8] text-[#6b6257] border border-[#e3dcd0]" title="切換花園天氣情境">
                   <span id="petWeatherBtnLabel">☀️ 晴空</span>
                 </button>
-                <button id="btnCustomizePet" onclick="openPetCustomizeModal()" class="hidden px-2 py-0.5 rounded-full text-[11px] bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200">
+                <button id="btnCustomizePet" onclick="openPetCustomizeModal()" class="hidden px-2.5 py-0.5 rounded-full text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200">
                   ✏️ 命名/設定
                 </button>
               </div>
@@ -269,11 +269,11 @@
 
               <!-- 對話氣泡列 -->
               <div class="bg-[#fcfaf6] px-3 py-2.5 border-t border-[#ece5d8]">
-                <div class="flex items-center justify-between text-[10px] text-[#9a8f80] mb-0.5">
+                <div class="flex items-center justify-between text-xs text-[#9a8f80] mb-0.5">
                   <span>💬 生態小管家提示</span>
                   <span>點框切換提醒句</span>
                 </div>
-                <p id="petSpeechText" class="text-xs text-[#4d463e] leading-relaxed">
+                <p id="petSpeechText" class="text-sm text-[#4d463e] leading-relaxed">
                   歡迎來到班級電子聯絡簿！點選月曆有紅點的日期可以查看當日功課喔 ✨
                 </p>
               </div>
@@ -1775,25 +1775,246 @@
 
     window.cyclePetSpeech = function(type) {
       if (type === 'journal') {
+        const visiblePosts = getVisibleJournalPosts().slice().sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+        const recentSpeeches = visiblePosts.slice(0, 3).map(p => {
+          const imgHint = Array.isArray(p.images) && p.images.length > 0 ? `（附有 ${p.images.length} 張清晰照片）` : '';
+          const tagText = p.isEdited ? '已更新' : '最新發布';
+          return `🆕 ${tagText}「${p.title}」${imgHint}，記得查看完整內容喔！`;
+        });
         const speeches = [
+          ...recentSpeeches,
           '點選月曆有紅點的日期，就能立刻看到當天的全部功課喔！',
-          '我穿著新買的小背心在草坡上散步，走遠會變小、走近會變大喔 ✨',
-          '每天累積發布聯絡簿文章，我還會慢慢長大進化呢 🌱',
-          '記得把今天的聯絡簿事項抄寫整齊，回家準時完成功課！'
+          '我穿著新買的小背心在草坡上散步，走遠會變小、走近會變大喔 ✨'
         ];
         APP_STATE.petSpeechIndex = (APP_STATE.petSpeechIndex + 1) % speeches.length;
         document.getElementById('petSpeechText').textContent = speeches[APP_STATE.petSpeechIndex];
       } else {
+        const pending = APP_STATE.adminTasks.filter(t => !t.done).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+        const nextTask = pending[0];
         const speeches = [
-          '老師辛苦了！事情一件一件慢慢來，喝口熱茶喘口氣 🍵',
+          nextTask ? `📌 提醒老師：近期有【${nextTask.dept}】「${nextTask.title}」（${nextTask.date}）待處理喔！` : '老師辛苦了！目前沒有急迫或逾期的行政工作，可以泡杯熱茶喘口氣 🍵',
           '上傳校務通報 PDF 後，我會幫您按處室和日期整理得清清楚楚！',
-          '今天也要記得適時起身伸展、補充水分喔 🌿',
           '所有預約排程都幫您穩穩記在左側月曆紅點裡了 ✨'
         ];
         APP_STATE.adminPetSpeechIndex = (APP_STATE.adminPetSpeechIndex + 1) % speeches.length;
         document.getElementById('adminPetSpeechText').textContent = speeches[APP_STATE.adminPetSpeechIndex];
       }
     };
+
+    function refreshPetLatestUpdateSpeech() {
+      const visiblePosts = getVisibleJournalPosts().slice().sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+      const latest = visiblePosts[0];
+      const jSpeechEl = document.getElementById('petSpeechText');
+      if (jSpeechEl) {
+        if (latest) {
+          const imgHint = Array.isArray(latest.images) && latest.images.length > 0 ? `（附有 ${latest.images.length} 張清晰照片）` : '';
+          const tagText = latest.isEdited ? '剛更新' : '最新發布';
+          jSpeechEl.textContent = `🆕 ${tagText}「${latest.title}」${imgHint}，記得點開查看完整內容喔！`;
+        } else {
+          jSpeechEl.textContent = '歡迎來到班級電子聯絡簿！點選月曆有紅點的日期可以查看當日功課喔 ✨';
+        }
+      }
+
+      const pending = APP_STATE.adminTasks.filter(t => !t.done).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      const aSpeechEl = document.getElementById('adminPetSpeechText');
+      if (aSpeechEl) {
+        if (pending.length > 0) {
+          aSpeechEl.textContent = `📋 目前共有 ${pending.length} 件待辦處室事項，最近一筆為【${pending[0].dept}】「${pending[0].title}」（${pending[0].date}）`;
+        } else {
+          aSpeechEl.textContent = '老師辛苦了！目前沒有急迫或逾期的行政工作，可以泡杯熱茶喘口氣 🍵';
+        }
+      }
+    }
+
+    window.openBoardTablePreview = function(type) {
+      const titles = { timetable: '📚 班級功課表（放大檢視）', semester: '🗓️ 學期行事曆（放大檢視）', clubs: '🎨 班級社團總表（放大檢視）' };
+      document.getElementById('boardTableModalTitle').textContent = titles[type];
+      const body = document.getElementById('boardTableModalBody');
+
+      if (type === 'timetable') {
+        body.innerHTML = APP_STATE.timetableImage
+          ? `<img src="${APP_STATE.timetableImage}" class="w-full rounded-xl border border-[#e5ded2]" />`
+          : document.getElementById('timetablePreviewBox').innerHTML.replace('text-[11px]', 'text-sm');
+      } else if (type === 'semester') {
+        body.innerHTML = APP_STATE.semesterImage
+          ? `<img src="${APP_STATE.semesterImage}" class="w-full rounded-xl border border-[#e5ded2]" />`
+          : document.getElementById('semesterCalPreviewBox').innerHTML;
+      } else {
+        body.innerHTML = APP_STATE.clubsImage
+          ? `<img src="${APP_STATE.clubsImage}" class="w-full rounded-xl border border-[#e5ded2]" />`
+          : document.getElementById('clubsTablePreviewBox').innerHTML;
+      }
+
+      const modal = document.getElementById('boardTableModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.openBoardTableEditor = function(type) {
+      const titles = { timetable: '✏️ 編輯班級功課表（支援貼圖或文字編輯）', semester: '✏️ 編輯學期行事曆（支援貼圖或文字編輯）', clubs: '✏️ 編輯班級社團總表（支援貼圖或文字編輯）' };
+      document.getElementById('boardTableModalTitle').textContent = titles[type];
+      const body = document.getElementById('boardTableModalBody');
+
+      if (type === 'timetable') {
+        const textLines = (APP_STATE.timetableRows || []).map(r => `${r.period}|${r.mon}|${r.tue}|${r.wed}|${r.thu}|${r.fri}`).join('\n');
+        body.innerHTML = `
+          <div class="space-y-3 text-xs">
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
+              💡 您可以直接上傳整張<strong>功課表照片/截圖</strong>，或用下方文字表格編輯（格式：<code>節次|一|二|三|四|五</code>）。
+            </div>
+            <div>
+              <label class="block font-bold mb-1">方式一：上傳功課表圖片（上傳後優先顯示圖片）</label>
+              <input type="file" accept="image/*" onchange="handleReferenceTableImageUpload(event, 'timetable')" class="w-full" />
+              ${APP_STATE.timetableImage ? `<button onclick="clearReferenceTableImage('timetable')" class="mt-1 text-rose-600 underline">移除目前圖片改回文字表</button>` : ''}
+            </div>
+            <div>
+              <label class="block font-bold mb-1">方式二：編輯文字課表</label>
+              <textarea id="editTimetableTextArea" rows="8" class="w-full p-2.5 rounded-xl border border-[#dcd3c5] font-mono">${escapeHtml(textLines)}</textarea>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button onclick="closeBoardTableModal()" class="px-4 py-2 rounded-xl bg-[#f3efe8]">取消</button>
+              <button onclick="saveTimetableEdits()" class="px-4 py-2 rounded-xl bg-[#e06d53] text-white font-semibold">儲存功課表</button>
+            </div>
+          </div>
+        `;
+      } else if (type === 'semester') {
+        const textLines = (APP_STATE.semesterEvents || []).map(e => `${e.date}|${e.title}`).join('\n');
+        body.innerHTML = `
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block font-bold mb-1">方式一：上傳學期行事曆圖片/截圖</label>
+              <input type="file" accept="image/*" onchange="handleReferenceTableImageUpload(event, 'semester')" class="w-full" />
+              ${APP_STATE.semesterImage ? `<button onclick="clearReferenceTableImage('semester')" class="mt-1 text-rose-600 underline">移除目前圖片改回文字表</button>` : ''}
+            </div>
+            <div>
+              <label class="block font-bold mb-1">方式二：編輯文字行事曆（每行一筆，格式：<code>週次或日期|活動內容</code>）</label>
+              <textarea id="editSemesterTextArea" rows="8" class="w-full p-2.5 rounded-xl border border-[#dcd3c5]">${escapeHtml(textLines)}</textarea>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button onclick="closeBoardTableModal()" class="px-4 py-2 rounded-xl bg-[#f3efe8]">取消</button>
+              <button onclick="saveSemesterEdits()" class="px-4 py-2 rounded-xl bg-[#e06d53] text-white font-semibold">儲存行事曆</button>
+            </div>
+          </div>
+        `;
+      } else {
+        const textLines = (APP_STATE.clubList || []).map(c => `${c.day}|${c.name}|${c.note || ''}`).join('\n');
+        body.innerHTML = `
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block font-bold mb-1">方式一：上傳班級社團總表圖片/截圖</label>
+              <input type="file" accept="image/*" onchange="handleReferenceTableImageUpload(event, 'clubs')" class="w-full" />
+              ${APP_STATE.clubsImage ? `<button onclick="clearReferenceTableImage('clubs')" class="mt-1 text-rose-600 underline">移除目前圖片改回文字表</button>` : ''}
+            </div>
+            <div>
+              <label class="block font-bold mb-1">方式二：編輯文字社團表（每行一筆，格式：<code>時段|社團名單|備註時間</code>）</label>
+              <textarea id="editClubsTextArea" rows="8" class="w-full p-2.5 rounded-xl border border-[#dcd3c5]">${escapeHtml(textLines)}</textarea>
+            </div>
+            <div class="flex justify-end gap-2">
+              <button onclick="closeBoardTableModal()" class="px-4 py-2 rounded-xl bg-[#f3efe8]">取消</button>
+              <button onclick="saveClubsEdits()" class="px-4 py-2 rounded-xl bg-[#e06d53] text-white font-semibold">儲存社團總表</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const modal = document.getElementById('boardTableModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closeBoardTableModal = function() {
+      const modal = document.getElementById('boardTableModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    window.handleReferenceTableImageUpload = function(e, type) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const dataUrl = ev.target.result;
+        if (type === 'timetable') {
+          APP_STATE.timetableImage = dataUrl;
+          await syncSettingsToCloud({ timetableImage: dataUrl });
+        } else if (type === 'semester') {
+          APP_STATE.semesterImage = dataUrl;
+          await syncSettingsToCloud({ semesterImage: dataUrl });
+        } else {
+          APP_STATE.clubsImage = dataUrl;
+          await syncSettingsToCloud({ clubsImage: dataUrl });
+        }
+        renderLeftReferenceTables();
+        closeBoardTableModal();
+        showToast('圖片已儲存並更新至左側看板！', 'success');
+      };
+      reader.readAsDataURL(file);
+    };
+
+    function renderLeftReferenceTables() {
+      // 1. 班級功課表
+      const ttBox = document.getElementById('timetablePreviewBox');
+      if (ttBox) {
+        if (APP_STATE.timetableImage) {
+          ttBox.innerHTML = `<img src="${APP_STATE.timetableImage}" onclick="openBoardTablePreview('timetable')" class="cursor-pointer w-full rounded-xl border border-[#e5ded2] object-cover max-h-44" />`;
+        } else {
+          ttBox.innerHTML = `
+            <table class="w-full text-center border-collapse text-[11px]">
+              <thead>
+                <tr class="bg-[#faf7f2] text-[#7a7064] border-b border-[#ece5d8]">
+                  <th class="py-1 px-1">節次</th><th class="py-1">一</th><th class="py-1">二</th><th class="py-1">三</th><th class="py-1">四</th><th class="py-1">五</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${(APP_STATE.timetableRows || []).map(r => `
+                  <tr class="border-b border-[#f5f1ea]">
+                    <td class="py-1 px-1 font-semibold text-[#6b6257] bg-[#fcfaf6]">${escapeHtml(r.period)}</td>
+                    <td class="py-1">${escapeHtml(r.mon)}</td>
+                    <td class="py-1">${escapeHtml(r.tue)}</td>
+                    <td class="py-1">${escapeHtml(r.wed)}</td>
+                    <td class="py-1">${escapeHtml(r.thu)}</td>
+                    <td class="py-1">${escapeHtml(r.fri)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+        }
+      }
+
+      // 2. 學期行事曆
+      const semBox = document.getElementById('semesterCalPreviewBox');
+      if (semBox) {
+        if (APP_STATE.semesterImage) {
+          semBox.innerHTML = `<img src="${APP_STATE.semesterImage}" onclick="openBoardTablePreview('semester')" class="cursor-pointer w-full rounded-xl border border-[#e5ded2] object-cover max-h-44" />`;
+        } else {
+          semBox.innerHTML = (APP_STATE.semesterEvents || []).map(ev => `
+            <div class="px-2.5 py-1.5 rounded-xl bg-[#faf7f2] border border-[#ece5d8] flex items-start gap-2">
+              <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px] shrink-0">${escapeHtml(ev.date)}</span>
+              <span class="text-[#4c463e]">${escapeHtml(ev.title)}</span>
+            </div>
+          `).join('');
+        }
+      }
+
+      // 3. 班級社團總表
+      const clubBox = document.getElementById('clubsTablePreviewBox');
+      if (clubBox) {
+        if (APP_STATE.clubsImage) {
+          clubBox.innerHTML = `<img src="${APP_STATE.clubsImage}" onclick="openBoardTablePreview('clubs')" class="cursor-pointer w-full rounded-xl border border-[#e5ded2] object-cover max-h-44" />`;
+        } else {
+          clubBox.innerHTML = (APP_STATE.clubList || []).map(c => `
+            <div class="px-2.5 py-1.5 rounded-xl bg-[#faf7f2] border border-[#ece5d8]">
+              <div class="flex items-center justify-between text-[11px] font-bold text-[#3f3b37]">
+                <span>${escapeHtml(c.day)}</span>
+                <span class="text-[#8c8275] font-normal">${escapeHtml(c.note || '')}</span>
+              </div>
+              <p class="text-[#5e564c] mt-0.5">${escapeHtml(c.name)}</p>
+            </div>
+          `).join('');
+        }
+      }
+    }
 
     function startAutonomousPetWalkers() {
       const emotes = ['❤️', '♪', '✨', '🌸', '💭', '🍵'];
@@ -1810,7 +2031,6 @@
         if (!walker || !flip || !sprite) return;
 
         if (Math.random() < 0.78) {
-          // Meromero 3D 遠近景深透視：depth 0 = 走遠縮得很小(0.52倍)，depth 1 = 靠近放得很大(1.38倍)
           const nextDepth = Math.random();
           const maxRangeX = nextDepth > 0.7 ? 16 : 26;
           const nextX = Math.round((Math.random() * maxRangeX * 2) - maxRangeX);
@@ -1910,7 +2130,6 @@
         );
       }
 
-      // 置頂優先，其次依日期與建立時間新到舊
       list.sort((a, b) => {
         if (Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
         return (b.createdAt || 0) - (a.createdAt || 0);
@@ -1926,7 +2145,7 @@
 
       if (list.length === 0) {
         container.innerHTML = `
-          <div class="bg-white rounded-2xl p-10 border border-[#e8e1d5] text-center text-xs text-[#9a8f80]">
+          <div class="bg-white rounded-2xl p-10 border border-[#e8e1d5] text-center text-sm text-[#9a8f80]">
             📭 目前沒有符合條件的聯絡簿文章喔！
           </div>
         `;
@@ -1955,7 +2174,7 @@
         return `
           <article class="bg-white rounded-2xl p-5 border ${post.pinned ? 'border-amber-300 bg-amber-50/20' : 'border-[#e8e1d5]'} shadow-xs transition">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <div class="flex flex-wrap items-center gap-1.5 text-xs">
                 ${isNew ? `<span class="px-2 py-0.5 rounded-full font-bold bg-rose-50 text-rose-600 border border-rose-200">🔥 NEW</span>` : ''}
                 ${post.isEdited ? `<span class="px-2 py-0.5 rounded-full font-semibold bg-sky-50 text-sky-700 border border-sky-200">(已編輯更新)</span>` : ''}
                 ${isScheduled ? `<span class="px-2 py-0.5 rounded-full font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">⏰ 預約排程中</span>` : ''}
@@ -1964,7 +2183,7 @@
                 <span class="text-[#9a8f80]">📅 ${escapeHtml(post.date || '')}</span>
               </div>
 
-              <div class="flex items-center gap-1.5 text-[11px]">
+              <div class="flex items-center gap-1.5 text-xs">
                 <button onclick="copySinglePost('${post.id}')" class="px-2.5 py-1 rounded-lg bg-[#f5f1ea] hover:bg-[#eae3d6] text-[#5e564c] font-medium">📋 複製訊息</button>
                 ${APP_STATE.isAdmin ? `
                   <button onclick="openEditJournalPost('${post.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-medium">✏️ 編輯/補圖</button>
@@ -1973,7 +2192,7 @@
               </div>
             </div>
 
-            <h3 class="text-base sm:text-lg font-bold text-[#3f3b37] mt-2.5">${editedPrefix}${escapeHtml(post.title)}</h3>
+            <h3 class="text-lg sm:text-xl font-bold text-[#3f3b37] mt-2.5">${editedPrefix}${escapeHtml(post.title)}</h3>
             ${bodyHtml}
           </article>
         `;
@@ -2245,7 +2464,6 @@
         );
       }
 
-      // 更新標題與標籤狀態
       const deptTitle = APP_STATE.selectedAdminDept === 'ALL' ? '全部處室' : APP_STATE.selectedAdminDept;
       document.getElementById('adminStreamHeading').textContent = `📋【${deptTitle}】行政事項`;
 
@@ -2296,13 +2514,13 @@
         const editedPrefix = task.isEdited ? `<span class="text-sky-700 font-bold">(已編輯更新)</span> ` : '';
 
         const sourceBadge = task.sourceFileName
-          ? `<div class="mt-3 pt-2.5 border-t border-[#f0ebe1] text-[11px] text-[#7a7064] font-medium">📁 資料來源：${escapeHtml(task.sourceFileName)}${task.textOnlyOverLimit ? '（檔案超過 750KB，僅保留整理文字紀錄）' : ''}</div>`
+          ? `<div class="mt-3 pt-2.5 border-t border-[#f0ebe1] text-xs text-[#7a7064] font-medium">📁 資料來源：${escapeHtml(task.sourceFileName)}${task.textOnlyOverLimit ? '（檔案超過 750KB，僅保留整理文字紀錄）' : ''}</div>`
           : '';
 
         return `
           <article class="bg-white rounded-2xl p-5 border ${task.done ? 'border-emerald-200 opacity-75' : 'border-[#e8e1d5]'} shadow-xs transition">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <div class="flex flex-wrap items-center gap-1.5 text-xs">
                 ${isNew ? `<span class="px-2 py-0.5 rounded-full font-bold bg-rose-50 text-rose-600 border border-rose-200">🔥 NEW</span>` : ''}
                 ${task.isEdited ? `<span class="px-2 py-0.5 rounded-full font-semibold bg-sky-50 text-sky-700 border border-sky-200">(已編輯更新)</span>` : ''}
                 <span class="px-2.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-900">${escapeHtml(task.dept || '全校')}</span>
@@ -2310,7 +2528,7 @@
                 ${task.done ? `<span class="text-emerald-700 font-bold">✅ 已完成</span>` : isOverdue ? `<span class="text-rose-600 font-semibold">(已逾期)</span>` : isFuture ? `<span class="text-indigo-600 font-semibold">(預約排程)</span>` : ''}
               </div>
 
-              <div class="flex items-center gap-1.5 text-[11px]">
+              <div class="flex items-center gap-1.5 text-xs">
                 <button onclick="toggleAdminTaskDone('${task.id}')" class="px-2.5 py-1 rounded-lg ${task.done ? 'bg-emerald-100 text-emerald-800' : 'bg-[#f5f1ea] hover:bg-emerald-50 text-[#5e564c]'} font-semibold">
                   ${task.done ? '↩️ 取消完成' : '☑️ 標記完成'}
                 </button>
@@ -2321,8 +2539,8 @@
               </div>
             </div>
 
-            <h3 class="text-base sm:text-lg font-bold text-[#3f3b37] mt-2.5 ${task.done ? 'line-through text-[#9a8f80]' : ''}">${editedPrefix}${escapeHtml(task.title)}</h3>
-            <div class="mt-2.5 text-sm text-[#4c463e]">${formatBlogBodyHtml(task.content)}</div>
+            <h3 class="text-lg sm:text-xl font-bold text-[#3f3b37] mt-2.5 ${task.done ? 'line-through text-[#9a8f80]' : ''}">${editedPrefix}${escapeHtml(task.title)}</h3>
+            <div class="mt-2.5 text-base text-[#4c463e]">${formatBlogBodyHtml(task.content)}</div>
             ${sourceBadge}
           </article>
         `;
@@ -2568,9 +2786,7 @@
       return res.value || '';
     }
 
-    // 智慧日期正規化（徹底避免出現 /31 殘缺日期）
     function extractValidDateFromText(text, fallbackDateStr) {
-      // 民國年月日：115/12/08 或 115.12.08 或 115年12月8日
       const rocMatch = text.match(/(11[0-9])\s*[\/\.年-]\s*(1[0-2]|0?[1-9])\s*[\/\.月-]\s*(3[01]|[12][0-9]|0?[1-9])/);
       if (rocMatch) {
         const y = Number(rocMatch[1]) + 1911;
@@ -2578,7 +2794,6 @@
         const d = String(rocMatch[3]).padStart(2, '0');
         return `${y}-${m}-${d}`;
       }
-      // 西元月/日（排除「針對 10/15 公告」等過去引用背景句）
       const cleaned = text.replace(/針對\s*\d{1,2}\/\d{1,2}\s*公告/g, '');
       const mdMatches = [...cleaned.matchAll(/(?:^|[^\d\/])(1[0-2]|0?[1-9])\s*\/\s*(3[01]|[12][0-9]|0?[1-9])(?:[^\d\/]|$)/g)];
       if (mdMatches.length > 0) {
@@ -2590,7 +2805,6 @@
       return fallbackDateStr;
     }
 
-    // 智慧按處室、組別與日期聚合拆分成完整卡片（部落格網誌風排版，無三角形）
     function smartParseAndPolishAdminDoc(rawText, fileName) {
       const todayStr = toLocalDateStr();
       let text = String(rawText || '')
@@ -2598,13 +2812,9 @@
         .replace(/\s+/g, ' ')
         .trim();
 
-      // 偵測公文主日期（例如 115/12/08）
       const docMainDate = extractValidDateFromText(text.slice(0, 200), todayStr);
-
-      // 移除第 1 頁開頭重複的「重要行事：12/07...12/13」目錄表避免重複撞卡
       text = text.replace(/重要行事[:：]\s*(?:12\/\d{2}\([一二三四五六日]\)\s*[^\s一]*\s*)+/, '');
 
-      // 依主要組別與處室標記切出完整主題段落
       const sectionMarkers = [
         { pattern: /一、【教學組】[:：]?/, dept: '教務', sectionName: '教學組' },
         { pattern: /一、【健康中心】[:：]?/, dept: '學務', sectionName: '健康中心' },
@@ -2615,7 +2825,6 @@
         { pattern: /\(二\)慶生禮金[:：]?/, dept: '人事', sectionName: '人事室—慶生禮金' }
       ];
 
-      // 尋找各段落在全文中的索引位置
       const foundPositions = [];
       sectionMarkers.forEach(mk => {
         const m = text.match(mk.pattern);
@@ -2635,7 +2844,6 @@
             .replace(/\s*(教務處|學務處|總務處|輔導處|人事室|會計室)\s*重要行事[:：]?\s*$/g, '')
             .trim();
 
-          // 若是「教學組」，依各項目日期再細分為獨立工作卡片
           if (cur.sectionName === '教學組') {
             const subItems = chunk.split(/(?=(?:1\.\s*今日|本週四\(12\/10\)|因為要結算114年度|4\.\s*本週三、五|提醒學習扶助各班))/).filter(s => s.trim().length > 10);
             subItems.forEach(sub => {
@@ -2650,7 +2858,6 @@
               });
             });
           } else {
-            // 其他處室完整保留為主題卡片，絕不把同一份問卷或宣導切碎
             let itemDate = extractValidDateFromText(chunk, docMainDate);
             if (cur.sectionName.includes('文康活動')) itemDate = '2027-01-01';
             if (cur.sectionName.includes('慶生禮金')) itemDate = '2027-03-01';
@@ -2669,7 +2876,6 @@
           }
         }
       } else {
-        // 一般文字或單一公文自動辨識處室與日期
         let dept = '全校';
         if (/教務|教學組|註冊|課務|學扶/.test(text)) dept = '教務';
         else if (/學務|健康中心|流感|生教|體育/.test(text)) dept = '學務';
@@ -2710,7 +2916,7 @@
 
         if (file) {
           sourceFileName = file.name;
-          isOver750Kb = file.size > 750 * 1024; // 超過 750KB 僅存文字與資料來源標記
+          isOver750Kb = file.size > 750 * 1024;
           const lower = file.name.toLowerCase();
           if (lower.endsWith('.pdf')) {
             extractedText = await extractPdfTextLocal(file);
@@ -2749,8 +2955,8 @@
       document.getElementById('backendMainTitleInput').value = APP_STATE.siteTitle;
       document.getElementById('backendSubTitleInput').value = APP_STATE.siteSubTitle;
       const savedFb = localStorage.getItem('class_board_custom_firebase_config') || '';
-      const fbBox = document.getElementById('customFirebaseConfigInput');
-      if (fbBox) fbBox.value = savedFb;
+      const fbInp = document.getElementById('customFirebaseConfigInput');
+      if (fbInp) fbInp.value = savedFb;
       renderBackendScheduledPosts();
       renderBackendCategories();
       const modal = document.getElementById('backendModal');
@@ -2758,28 +2964,32 @@
       modal.classList.add('flex');
     };
 
+    window.closeBackendModal = function() {
+      const modal = document.getElementById('backendModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
     window.saveCustomFirebaseConfig = function() {
-      const val = (document.getElementById('customFirebaseConfigInput')?.value || '').trim();
-      if (!val) {
+      const raw = (document.getElementById('customFirebaseConfigInput')?.value || '').trim();
+      if (!raw) {
         localStorage.removeItem('class_board_custom_firebase_config');
-        showToast('已清除自訂雲端設定，重整後將使用本機模式');
+        showToast('已清除自訂雲端設定，切換為本機儲存模式');
         return;
       }
       try {
-        const parsed = JSON.parse(val);
+        const parsed = JSON.parse(raw);
         if (!parsed.apiKey) throw new Error('缺少 apiKey');
         localStorage.setItem('class_board_custom_firebase_config', JSON.stringify(parsed));
         showToast('雲端設定已儲存！正在重新連線...', 'success');
         setTimeout(() => location.reload(), 800);
       } catch (e) {
-        showToast('JSON 格式不正確，請確認包含完整大括號與 apiKey', 'error');
+        showToast('JSON 格式有誤，請貼上完整的 {"apiKey": ...} 物件', 'error');
       }
     };
 
     window.exportAllBackupJson = function() {
-      saveLocalFallbackState();
-      const raw = localStorage.getItem('class_board_state_v26') || '{}';
-      const blob = new Blob([raw], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify(APP_STATE, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -2795,22 +3005,18 @@
       const reader = new FileReader();
       reader.onload = (ev) => {
         try {
-          const parsed = JSON.parse(ev.target.result);
-          Object.assign(APP_STATE, parsed);
-          saveLocalFallbackState();
-          updateAllUI();
-          showToast('備份資料已成功還原！', 'success');
+          const imported = JSON.parse(ev.target.result);
+          if (imported && typeof imported === 'object') {
+            Object.assign(APP_STATE, imported);
+            saveLocalFallbackState();
+            updateAllUI();
+            showToast('備份資料已成功還原！', 'success');
+          }
         } catch (err) {
           showToast('備份檔格式錯誤，無法還原', 'error');
         }
       };
       reader.readAsText(file);
-    };
-
-    window.closeBackendModal = function() {
-      const modal = document.getElementById('backendModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
     };
 
     window.saveSiteTitles = async function() {
@@ -2958,258 +3164,6 @@
       APP_STATE.reminders = APP_STATE.reminders.filter(r => r.id !== id);
       await syncSettingsToCloud({ reminders: APP_STATE.reminders });
       renderRemindersList();
-    };
-
-    // ==================== 左側功課表、學期行事曆、社團總表 ====================
-    function renderLeftReferenceTables() {
-      // 1. 班級功課表
-      const ttBox = document.getElementById('timetablePreviewBox');
-      if (ttBox) {
-        if (APP_STATE.timetableImage) {
-          ttBox.innerHTML = `<img src="${APP_STATE.timetableImage}" onclick="openBoardTablePreview('timetable')" class="cursor-pointer w-full rounded-xl border border-[#ece5d8] object-cover max-h-48" alt="班級功課表" />`;
-        } else {
-          ttBox.innerHTML = `
-            <table class="w-full text-center border-collapse text-[11px]">
-              <thead>
-                <tr class="bg-[#faf7f2] text-[#7a7064] border-b border-[#e8e1d5]">
-                  <th class="py-1 px-1">節次</th><th>一</th><th>二</th><th>三</th><th>四</th><th>五</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-[#f2ede4]">
-                ${(APP_STATE.timetableRows || []).map(r => `
-                  <tr>
-                    <td class="py-1 px-1 font-semibold text-[#6b6257] bg-[#fcfaf6]">${escapeHtml(r.period)}</td>
-                    <td class="py-1 px-0.5">${escapeHtml(r.mon)}</td>
-                    <td class="py-1 px-0.5">${escapeHtml(r.tue)}</td>
-                    <td class="py-1 px-0.5">${escapeHtml(r.wed)}</td>
-                    <td class="py-1 px-0.5">${escapeHtml(r.thu)}</td>
-                    <td class="py-1 px-0.5">${escapeHtml(r.fri)}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          `;
-        }
-      }
-
-      // 2. 學期行事曆
-      const semBox = document.getElementById('semesterCalPreviewBox');
-      if (semBox) {
-        if (APP_STATE.semesterImage) {
-          semBox.innerHTML = `<img src="${APP_STATE.semesterImage}" onclick="openBoardTablePreview('semester')" class="cursor-pointer w-full rounded-xl border border-[#ece5d8] object-cover max-h-48" alt="學期行事曆" />`;
-        } else {
-          semBox.innerHTML = (APP_STATE.semesterEvents || []).map(ev => `
-            <div class="px-2.5 py-1.5 rounded-xl bg-[#faf7f2] border border-[#ece5d8] flex items-start gap-2">
-              <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px] shrink-0">${escapeHtml(ev.date)}</span>
-              <span class="text-[#4c463e]">${escapeHtml(ev.title)}</span>
-            </div>
-          `).join('');
-        }
-      }
-
-      // 3. 班級社團總表
-      const clubBox = document.getElementById('clubsTablePreviewBox');
-      if (clubBox) {
-        if (APP_STATE.clubsImage) {
-          clubBox.innerHTML = `<img src="${APP_STATE.clubsImage}" onclick="openBoardTablePreview('clubs')" class="cursor-pointer w-full rounded-xl border border-[#ece5d8] object-cover max-h-48" alt="班級社團總表" />`;
-        } else {
-          clubBox.innerHTML = (APP_STATE.clubList || []).map(c => `
-            <div class="px-2.5 py-1.5 rounded-xl bg-[#faf7f2] border border-[#ece5d8]">
-              <div class="flex items-center justify-between text-[11px] font-bold text-[#3f3b37]">
-                <span>🎯 ${escapeHtml(c.day)}</span>
-                <span class="text-[#8c8275] font-normal">${escapeHtml(c.note || '')}</span>
-              </div>
-              <p class="text-[#544d44] mt-0.5">${escapeHtml(c.name)}</p>
-            </div>
-          `).join('');
-        }
-      }
-    }
-
-    window.openBoardTablePreview = function(type) {
-      const titles = { timetable: '📚 班級功課表（放大檢視）', semester: '🗓️ 學期行事曆（放大檢視）', clubs: '🎨 班級社團總表（放大檢視）' };
-      document.getElementById('boardTableModalTitle').textContent = titles[type];
-      const body = document.getElementById('boardTableModalBody');
-
-      if (type === 'timetable') {
-        body.innerHTML = APP_STATE.timetableImage
-          ? `<img src="${APP_STATE.timetableImage}" class="w-full rounded-xl border border-[#e5ded2]" />`
-          : document.getElementById('timetablePreviewBox').innerHTML.replace('text-[11px]', 'text-sm');
-      } else if (type === 'semester') {
-        body.innerHTML = APP_STATE.semesterImage
-          ? `<img src="${APP_STATE.semesterImage}" class="w-full rounded-xl border border-[#e5ded2]" />`
-          : document.getElementById('semesterCalPreviewBox').innerHTML;
-      } else {
-        body.innerHTML = APP_STATE.clubsImage
-          ? `<img src="${APP_STATE.clubsImage}" class="w-full rounded-xl border border-[#e5ded2]" />`
-          : document.getElementById('clubsTablePreviewBox').innerHTML;
-      }
-
-      const modal = document.getElementById('boardTableModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    };
-
-    window.openBoardTableEditor = function(type) {
-      const titles = { timetable: '✏️ 編輯班級功課表（支援貼圖或文字編輯）', semester: '✏️ 編輯學期行事曆（支援貼圖或文字編輯）', clubs: '✏️ 編輯班級社團總表（支援貼圖或文字編輯）' };
-      document.getElementById('boardTableModalTitle').textContent = titles[type];
-      const body = document.getElementById('boardTableModalBody');
-
-      if (type === 'timetable') {
-        const textLines = (APP_STATE.timetableRows || []).map(r => `${r.period}|${r.mon}|${r.tue}|${r.wed}|${r.thu}|${r.fri}`).join('\n');
-        body.innerHTML = `
-          <div class="space-y-3 text-xs">
-            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
-              💡 您可以直接上傳整張<strong>功課表照片/截圖</strong>，或用下方文字表格編輯（格式：<code>節次|一|二|三|四|五</code>）。
-            </div>
-            <div>
-              <label class="block font-bold mb-1">方式一：上傳功課表圖片（上傳後優先顯示圖片）</label>
-              <input type="file" accept="image/*" onchange="handleReferenceTableImageUpload(event, 'timetable')" class="w-full" />
-              ${APP_STATE.timetableImage ? `<button onclick="clearReferenceTableImage('timetable')" class="mt-1 text-rose-600 underline">移除目前圖片改回文字表</button>` : ''}
-            </div>
-            <div>
-              <label class="block font-bold mb-1">方式二：編輯文字課表</label>
-              <textarea id="editTimetableTextArea" rows="8" class="w-full p-2.5 rounded-xl border border-[#dcd3c5] font-mono">${escapeHtml(textLines)}</textarea>
-            </div>
-            <div class="flex justify-end gap-2">
-              <button onclick="closeBoardTableModal()" class="px-4 py-2 rounded-xl bg-[#f3efe8]">取消</button>
-              <button onclick="saveTimetableEdits()" class="px-4 py-2 rounded-xl bg-[#e06d53] text-white font-semibold">儲存功課表</button>
-            </div>
-          </div>
-        `;
-      } else if (type === 'semester') {
-        const textLines = (APP_STATE.semesterEvents || []).map(e => `${e.date}|${e.title}`).join('\n');
-        body.innerHTML = `
-          <div class="space-y-3 text-xs">
-            <div>
-              <label class="block font-bold mb-1">方式一：上傳學期行事曆圖片/截圖</label>
-              <input type="file" accept="image/*" onchange="handleReferenceTableImageUpload(event, 'semester')" class="w-full" />
-              ${APP_STATE.semesterImage ? `<button onclick="clearReferenceTableImage('semester')" class="mt-1 text-rose-600 underline">移除目前圖片改回文字表</button>` : ''}
-            </div>
-            <div>
-              <label class="block font-bold mb-1">方式二：編輯文字行事曆（每行一筆，格式：<code>週次或日期|活動內容</code>）</label>
-              <textarea id="editSemesterTextArea" rows="8" class="w-full p-2.5 rounded-xl border border-[#dcd3c5]">${escapeHtml(textLines)}</textarea>
-            </div>
-            <div class="flex justify-end gap-2">
-              <button onclick="closeBoardTableModal()" class="px-4 py-2 rounded-xl bg-[#f3efe8]">取消</button>
-              <button onclick="saveSemesterEdits()" class="px-4 py-2 rounded-xl bg-[#e06d53] text-white font-semibold">儲存行事曆</button>
-            </div>
-          </div>
-        `;
-      } else {
-        const textLines = (APP_STATE.clubList || []).map(c => `${c.day}|${c.name}|${c.note || ''}`).join('\n');
-        body.innerHTML = `
-          <div class="space-y-3 text-xs">
-            <div>
-              <label class="block font-bold mb-1">方式一：上傳班級社團總表圖片/截圖</label>
-              <input type="file" accept="image/*" onchange="handleReferenceTableImageUpload(event, 'clubs')" class="w-full" />
-              ${APP_STATE.clubsImage ? `<button onclick="clearReferenceTableImage('clubs')" class="mt-1 text-rose-600 underline">移除目前圖片改回文字表</button>` : ''}
-            </div>
-            <div>
-              <label class="block font-bold mb-1">方式二：編輯文字社團表（每行一筆，格式：<code>時段|社團名單|備註時間</code>）</label>
-              <textarea id="editClubsTextArea" rows="8" class="w-full p-2.5 rounded-xl border border-[#dcd3c5]">${escapeHtml(textLines)}</textarea>
-            </div>
-            <div class="flex justify-end gap-2">
-              <button onclick="closeBoardTableModal()" class="px-4 py-2 rounded-xl bg-[#f3efe8]">取消</button>
-              <button onclick="saveClubsEdits()" class="px-4 py-2 rounded-xl bg-[#e06d53] text-white font-semibold">儲存社團總表</button>
-            </div>
-          </div>
-        `;
-      }
-
-      const modal = document.getElementById('boardTableModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    };
-
-    window.closeBoardTableModal = function() {
-      const modal = document.getElementById('boardTableModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    };
-
-    window.handleReferenceTableImageUpload = function(e, type) {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async (ev) => {
-        const dataUrl = ev.target.result;
-        if (type === 'timetable') {
-          APP_STATE.timetableImage = dataUrl;
-          await syncSettingsToCloud({ timetableImage: dataUrl });
-        } else if (type === 'semester') {
-          APP_STATE.semesterImage = dataUrl;
-          await syncSettingsToCloud({ semesterImage: dataUrl });
-        } else {
-          APP_STATE.clubsImage = dataUrl;
-          await syncSettingsToCloud({ clubsImage: dataUrl });
-        }
-        renderLeftReferenceTables();
-        closeBoardTableModal();
-        showToast('圖片已儲存並更新至左側看板！', 'success');
-      };
-      reader.readAsDataURL(file);
-    };
-
-    window.clearReferenceTableImage = async function(type) {
-      if (type === 'timetable') {
-        APP_STATE.timetableImage = '';
-        await syncSettingsToCloud({ timetableImage: '' });
-      } else if (type === 'semester') {
-        APP_STATE.semesterImage = '';
-        await syncSettingsToCloud({ semesterImage: '' });
-      } else {
-        APP_STATE.clubsImage = '';
-        await syncSettingsToCloud({ clubsImage: '' });
-      }
-      renderLeftReferenceTables();
-      closeBoardTableModal();
-    };
-
-    window.saveTimetableEdits = async function() {
-      const raw = document.getElementById('editTimetableTextArea').value.trim();
-      const rows = raw.split(/\n+/).map(line => {
-        const parts = line.split('|');
-        return {
-          period: (parts[0] || '').trim(),
-          mon: (parts[1] || '').trim(),
-          tue: (parts[2] || '').trim(),
-          wed: (parts[3] || '').trim(),
-          thu: (parts[4] || '').trim(),
-          fri: (parts[5] || '').trim()
-        };
-      }).filter(r => r.period);
-      APP_STATE.timetableRows = rows;
-      await syncSettingsToCloud({ timetableRows: rows });
-      renderLeftReferenceTables();
-      closeBoardTableModal();
-      showToast('班級功課表已儲存！', 'success');
-    };
-
-    window.saveSemesterEdits = async function() {
-      const raw = document.getElementById('editSemesterTextArea').value.trim();
-      const events = raw.split(/\n+/).map(line => {
-        const parts = line.split('|');
-        return { date: (parts[0] || '').trim(), title: (parts[1] || parts[0] || '').trim() };
-      }).filter(e => e.title);
-      APP_STATE.semesterEvents = events;
-      await syncSettingsToCloud({ semesterEvents: events });
-      renderLeftReferenceTables();
-      closeBoardTableModal();
-      showToast('學期行事曆已儲存！', 'success');
-    };
-
-    window.saveClubsEdits = async function() {
-      const raw = document.getElementById('editClubsTextArea').value.trim();
-      const clubs = raw.split(/\n+/).map(line => {
-        const parts = line.split('|');
-        return { day: (parts[0] || '').trim(), name: (parts[1] || '').trim(), note: (parts[2] || '').trim() };
-      }).filter(c => c.day || c.name);
-      APP_STATE.clubList = clubs;
-      await syncSettingsToCloud({ clubList: clubs });
-      renderLeftReferenceTables();
-      closeBoardTableModal();
-      showToast('班級社團總表已儲存！', 'success');
     };
 
     // ==================== 啟動初始化 ====================
